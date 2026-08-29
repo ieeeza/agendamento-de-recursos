@@ -1,0 +1,41 @@
+# IDE and operating system files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+**/appsettings.Development.json
+**/appsettings.Production.json
+**/secrets.json
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+
+# Frontend outputs and dependencies
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# .NET outputs and local publish settings
+bin/
+obj/
+**/Properties/PublishProfiles/
+
+# Local build artifacts
+artifacts/
+build-check/
+**/App_Data/

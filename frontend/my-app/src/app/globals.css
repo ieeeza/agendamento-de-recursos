@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@layer utilities {
+  .loader {
+    width: 15px;
+    height: 15px;
+    border: 5px solid #000;
+    border-bottom-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: rotation 1s linear infinite;
+  }
+
+  @keyframes rotation {
+    0% {
+      transform: rotate(0deg);
+    }
+
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .loaderThreeDots {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    animation: l5 1s infinite linear alternate;
+  }
+
+  @keyframes l5 {
+    0% {
+      box-shadow: 20px 0 #fff, -20px 0 #fff2;
+      background: #fff;
+    }
+
+    33% {
+      box-shadow: 20px 0 #fff, -20px 0 #fff2;
+      background: #fff2;
+    }
+
+    66% {
+      box-shadow: 20px 0 #fff2, -20px 0 #fff;
+      background: #fff2;
+    }
+
+    100% {
+      box-shadow: 20px 0 #fff2, -20px 0 #fff;
+      background: #fff;
+    }
+  }
+
+  .animate-slide-in {
+    animation: slide-in 0.3s ease-out;
+  }
+
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  .animate-slide-out {
+    animation: slide-out 0.3s ease-out forwards;
+  }
+
+  @keyframes slide-out {
+    from {
+      transform: translateX(0);
+      opacity: 1;
+    }
+
+    to {
+      transform: translateX(100%);
+      opacity: 0;
+    }
+  }
+}
+
+@layer components {
+  .page-container {
+    @apply h-screen overflow-y-auto;
+  }
+
+  .section-card {
+    @apply bg-white border border-gray-200 shadow-sm p-6;
+  }
+
+  .section-header {
+    @apply flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold text-gray-800;
+  }
+
+  .section-subtitle {
+    @apply text-sm text-gray-500;
+  }
+
+  .action-button {
+    @apply px-4 py-2 rounded-lg font-medium transition;
+  }
+
+  .action-primary {
+    @apply bg-indigo-600 text-white hover:bg-indigo-500;
+  }
+
+  .action-danger {
+    @apply bg-red-600 text-white hover:bg-red-500;
+  }
+
+  .input-default {
+    @apply w-full max-w-sm px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500;
+  }
+
+  .card-item {
+    @apply min-w-65 max-w-[320px] p-4 rounded-xl border border-gray-300 bg-gray-50 shadow-sm shrink-0;
+  }
+}
