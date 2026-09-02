@@ -14,10 +14,10 @@ jobs:
           dotnet-version: |
             9.0.x
             10.0.x
-      - name: Restore API
-        run: dotnet restore backend/authAPI/authAPI.csproj
-      - name: Build API
-        run: dotnet build backend/authAPI/authAPI.csproj --configuration Release --no-restore
+      - name: Restore backend solution
+        run: dotnet restore backend/authAPI/authAPI.sln
+      - name: Build backend solution
+        run: dotnet build backend/authAPI/authAPI.sln --configuration Release --no-restore
       - name: Test backend solution
         run: dotnet test backend/authAPI/authAPI.sln --configuration Release --no-build
       - name: Restore Telegram bot

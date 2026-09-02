@@ -15,8 +15,8 @@ export default function ModalEditarFuncionario({ onClose, funcionario }: Readonl
   const [adm, setAdm] = useState(funcionario.isAdmin);
   const [ativo, setAtivo] = useState(funcionario.ativo);
   const [loading, setLoading] = useState<boolean>(false);
-  const [funcoesDisponiveis, setFuncoesDisponiveis] = useState<Array<{ id: string; nome: string }>>([]);
-  const [funcoesAtribuidas, setFuncoesAtribuidas] = useState<Array<{ funcaoId: string; funcaoNome: string }>>([]);
+  const [funcoesDisponiveis, setFuncoesDisponiveis] = useState<Array<{ id: number; nome: string }>>([]);
+  const [funcoesAtribuidas, setFuncoesAtribuidas] = useState<Array<{ funcaoId: number; funcaoNome: string }>>([]);
 
   const { funcoes } = useListarTodasAsFuncoes();
   const { funcoesDoFuncionario } = useBuscarFuncaoFuncionarios(email || "");
@@ -44,7 +44,7 @@ export default function ModalEditarFuncionario({ onClose, funcionario }: Readonl
     onClose();
   }
 
-  async function lidarAtribuirFuncao(funcao: { id: string; nome: string }): Promise<void> {
+  async function lidarAtribuirFuncao(funcao: { id: number; nome: string }): Promise<void> {
     if (!email) {
       toast.error("Erro: usuário não autenticado.");
       return;
@@ -60,7 +60,7 @@ export default function ModalEditarFuncionario({ onClose, funcionario }: Readonl
     }
   }
 
-  async function lidarRemoverFuncFuncionario(funcao: { funcaoId: string; funcaoNome: string }): Promise<void> {
+  async function lidarRemoverFuncFuncionario(funcao: { funcaoId: number; funcaoNome: string }): Promise<void> {
     if (!email) {
       toast.error("Erro: usuário não autenticado.");
       return;

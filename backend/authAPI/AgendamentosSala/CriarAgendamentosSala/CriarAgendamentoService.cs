@@ -9,13 +9,19 @@ using authAPI.Email;
 using authAPI.Exceptions;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
+using authAPI.DataContext;
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace authAPI.AgendamentosSala.CriarAgendamentosSala
 {
     public class CriarAgendamentoService(
         CriarAgendamentoServiceWrapper criarAgendamentoServiceWrapper,
         VerificarCriarAgendamentoFuncao verificarCriarAgendamentoFuncao,
-        IValidator<AgendamentosModel> validarEntradasAgendamentos
+        IValidator<AgendamentosModel> validarEntradasAgendamentos,
+        CurrentUserService currentUserService,
+        ApplicationDbContext dbContext
     ) : ICriarAgendamentoSalaInterface
     {
         private readonly VerificarEnvioEmailDia verificarEnvioEmailDia = new(
@@ -32,12 +38,28 @@ namespace authAPI.AgendamentosSala.CriarAgendamentosSala
             if (agendamentos == null)
                 throw new BadRequestException("Dados de entrada inválidos: O objeto de agendamento não pode ser nulo.");
 
+            if (agendamentos.DatasAgendamento is null || agendamentos.DatasAgendamento.Count == 0)
+                throw new BadRequestException("A lista de datas para agendamento não pode ser vazia.");
+
+            if (agendamentos.DatasAgendamento.Count > 100)
+                throw new BadRequestException("É permitido criar no máximo 100 agendamentos por solicitação.");
+
+            DateOnly hoje = DateOnly.FromDateTime(DateTime.Now);
+            if (agendamentos.DatasAgendamento.Any(data =>
+                    data < hoje || data < agendamentos.DataInicio || data > agendamentos.DataFim))
+                throw new BadRequestException("Todas as datas devem estar no período informado e não podem estar no passado.");
+
+            agendamentos.FuncionarioEmail = (await currentUserService.GetRequiredUser()).Name;
+
             FluentValidation.Results.ValidationResult result = await criarAgendamentoServiceWrapper.ValidarCriarAgendamentoSalaFuncaoValidator.ValidateAsync(agendamentos);
 
             if (!result.IsValid)
                 throw new BadRequestException($"Dados de entrada inválidos: {string.Join("; ", result.Errors.Select(e => e.ErrorMessage))}");
 
             await verificarCriarAgendamentoFuncao.Verificar(agendamentos);
+
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             foreach (DateOnly data in agendamentos.DatasAgendamento)
             {
@@ -72,6 +94,8 @@ namespace authAPI.AgendamentosSala.CriarAgendamentosSala
                 Criados.Add(novoAgendamento);
             }
 
+            await transaction.CommitAsync();
+
             return new ServiceResponse<AgendamentosCriarFuncaoResponse>
             {
                 Dados = new AgendamentosCriarFuncaoResponse
@@ -97,8 +121,19 @@ namespace authAPI.AgendamentosSala.CriarAgendamentosSala
             if (novosAgendamentos == null || novosAgendamentos.Count == 0)
                 throw new BadRequestException("A lista de agendamentos não pode ser vazia.");
 
+            if (novosAgendamentos.Count > 100)
+                throw new BadRequestException("É permitido criar no máximo 100 agendamentos por solicitação.");
+
+            string currentUserEmail = (await currentUserService.GetRequiredUser()).Name;
+
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
             foreach (AgendamentosModel agendamento in novosAgendamentos)
             {
+                agendamento.Id = 0;
+                agendamento.FuncionarioName = currentUserEmail;
+                agendamento.Ativo = true;
                 DiasBloqueadosModel? diaBloqueado = await criarAgendamentoServiceWrapper.DiasBloqueadosRepository.BuscarDiaBloqueadoPorDataESalaAgendamentoSala(agendamento.Data, agendamento.SalaName);
 
                 FluentValidation.Results.ValidationResult result = await validarEntradasAgendamentos.ValidateAsync(agendamento);
@@ -138,6 +173,8 @@ namespace authAPI.AgendamentosSala.CriarAgendamentosSala
                 await criarAgendamentoServiceWrapper.AgendamentosRepository.CriarAgendamento(agendamento);
                 agendamentosCriados.Add(agendamento);
             }
+
+            await transaction.CommitAsync();
 
             List<AgendamentosModel> agendamentosDoDia = [.. agendamentosCriados.Where(a => a.Data == hoje)];
 

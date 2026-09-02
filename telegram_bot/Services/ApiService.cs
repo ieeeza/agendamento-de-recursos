@@ -87,7 +87,7 @@ namespace telegram_bot.Services
             {
                 AdicionarCookies(request, authCookieHeader);
 
-                HttpResponseMessage response = await httpClient.SendAsync(
+                using HttpResponseMessage response = await httpClient.SendAsync(
                     request,
                     cancellationToken
                 );
@@ -107,9 +107,7 @@ namespace telegram_bot.Services
 
                 return new ServiceResponse<TResponse>
                 {
-                    Mensagem = string.IsNullOrWhiteSpace(responseBody)
-                        ? $"A API retornou uma resposta inválida. Código: {(int)response.StatusCode}."
-                        : $"A API retornou uma resposta inválida. Código: {(int)response.StatusCode}. Corpo: {responseBody}",
+                    Mensagem = $"A API retornou uma resposta inválida. Código: {(int)response.StatusCode}.",
                     Sucesso = false,
                     StatusCode = (int)response.StatusCode,
                     AuthCookieHeader = cookiesAtualizados

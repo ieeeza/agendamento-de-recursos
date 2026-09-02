@@ -8,7 +8,6 @@
         Task<bool> ChecaSeFuncionarioExisteAtivo(string email);
         Task<bool> ChecaSeFuncionarioExisteInativo(string email);
         Task<List<string>> AdministradoresAtivos();
-        Task ChecaSeUsuarioAdministrador(string email);
         Task CriarFuncionario(FuncionarioModel novoFuncionario);
         Task AtualizarUsuario(FuncionarioModel funcionario);
 

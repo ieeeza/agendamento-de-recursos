@@ -5,6 +5,7 @@ using Telegram.Bot;
 using Telegram.Bot.Polling;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.Enums;
+using System.Collections.Concurrent;
 
 namespace telegram_bot.Bot;
 
@@ -14,6 +15,8 @@ public class TelegramBotWorker(
     ILogger<TelegramBotWorker> logger
 ) : BackgroundService
 {
+    private readonly ConcurrentDictionary<long, SemaphoreSlim> chatLocks = new();
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var me = await botClient.GetMe(stoppingToken);
@@ -29,20 +32,32 @@ public class TelegramBotWorker(
 
     private async Task OnMessage(Message mensagem, UpdateType tipo)
     {
-        using var scope = scopeFactory.CreateScope();
+        if (mensagem.Chat.Type != ChatType.Private)
+        {
+            await botClient.SendMessage(mensagem.Chat.Id, "Por segurança, use este bot somente em uma conversa privada.");
+            return;
+        }
 
-        var router = scope.ServiceProvider.GetRequiredService<TelegramRouter>();
-
-        await router.RotearMensagem(mensagem);
+        await ProcessarSequencialmente(mensagem.Chat.Id, async () =>
+        {
+            using IServiceScope scope = scopeFactory.CreateScope();
+            TelegramRouter router = scope.ServiceProvider.GetRequiredService<TelegramRouter>();
+            await router.RotearMensagem(mensagem);
+        });
     }
 
     private async Task OnUpdate(Update update)
     {
-        using var scope = scopeFactory.CreateScope();
+        Message? callbackMessage = update.CallbackQuery?.Message;
+        if (callbackMessage is null || callbackMessage.Chat.Type != ChatType.Private)
+            return;
 
-        var router = scope.ServiceProvider.GetRequiredService<TelegramRouter>();
-
-        await router.RotearUpdate(update);
+        await ProcessarSequencialmente(callbackMessage.Chat.Id, async () =>
+        {
+            using IServiceScope scope = scopeFactory.CreateScope();
+            TelegramRouter router = scope.ServiceProvider.GetRequiredService<TelegramRouter>();
+            await router.RotearUpdate(update);
+        });
     }
 
     private Task OnError(Exception exception, HandleErrorSource source)
@@ -50,5 +65,19 @@ public class TelegramBotWorker(
         logger.LogError(exception, "Erro no bot. Origem: {Source}", source);
 
         return Task.CompletedTask;
+    }
+
+    private async Task ProcessarSequencialmente(long chatId, Func<Task> action)
+    {
+        SemaphoreSlim chatLock = chatLocks.GetOrAdd(chatId, _ => new SemaphoreSlim(1, 1));
+        await chatLock.WaitAsync();
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            chatLock.Release();
+        }
     }
 }

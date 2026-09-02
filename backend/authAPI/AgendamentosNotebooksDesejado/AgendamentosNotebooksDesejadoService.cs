@@ -8,6 +8,8 @@ using authAPI.Models;
 using authAPI.Notebooks;
 using authAPI.Notebooks.Interface;
 using FluentValidation;
+using authAPI.Security;
+using authAPI.AgendamentosNotebooks.Interface;
 
 namespace authAPI.AgendamentosNotebooksDesejado
 {
@@ -17,7 +19,8 @@ namespace authAPI.AgendamentosNotebooksDesejado
         IValidator<AgendamentosNotebooksDesejadoModel> agendamentosNotebooksDesejadoValidador,
         CriarAgendamentoNotebooksDesejadoVerificacao criarAgendamentoNotebooksDesejadoVerificacao,
         INotebooksInterface notebooksService,
-        ICriarAgendamentosNotebooksInterface criarAgendamentosNotebooksService
+        IAgendamentosNotebooksRepository agendamentosNotebooksRepository,
+        CurrentUserService currentUserService
     ) : IAgendamentosNotebooksDesejadoInterface
     {
         public async Task ChecaSeExisteAgendamentoDesejadoParaODia(DateOnly data)
@@ -56,7 +59,7 @@ namespace authAPI.AgendamentosNotebooksDesejado
                     DiaTodo = agendamento.DiaTodo,
                 };
 
-                await criarAgendamentosNotebooksService.CriarAgendamentosNotebooks([agendamentoConvertido]);
+                await agendamentosNotebooksRepository.CriarAgendamentos([agendamentoConvertido]);
                 await agendamentosNotebooksDesejadoRepository.DeletarAgendamentoNotebookDesejadoAsync(agendamento);
             }
         }
@@ -73,8 +76,17 @@ namespace authAPI.AgendamentosNotebooksDesejado
                 };
             }
 
+            if (novosAgendamentos.Count > 100)
+                throw new BadRequestException("É permitido criar no máximo 100 agendamentos por solicitação.");
+
+            string currentUserEmail = (await currentUserService.GetRequiredUser()).Name;
+
             foreach (AgendamentosNotebooksDesejadoModel agendamento in novosAgendamentos)
             {
+                agendamento.Id = 0;
+                agendamento.FuncionarioName = currentUserEmail;
+                agendamento.Ativo = true;
+
                 FluentValidation.Results.ValidationResult resultado = await agendamentosNotebooksDesejadoValidador.ValidateAsync(agendamento);
 
                 if (!resultado.IsValid)
@@ -106,6 +118,8 @@ namespace authAPI.AgendamentosNotebooksDesejado
             AgendamentosNotebooksDesejadoModel agendamento = await agendamentosNotebooksDesejadoRepository.BuscaAgendamentoDesejadoPorId(id)
                 ?? throw new BadRequestException("Agendamento desejado não encontrado.");
 
+            await currentUserService.EnsureSelfOrAdmin(agendamento.FuncionarioName);
+
             await agendamentosNotebooksDesejadoRepository.DeletarAgendamentoNotebookDesejadoAsync(agendamento);
 
             return new ServiceResponse<string>
@@ -118,6 +132,8 @@ namespace authAPI.AgendamentosNotebooksDesejado
 
         public async Task<ServiceResponse<List<AgendamentosNotebooksDesejadoModel>>> ObterAgendamentosNotebooksDesejadoAsync()
         {
+            await currentUserService.EnsureAdmin();
+
             List<AgendamentosNotebooksDesejadoModel> AgendamentosNotebooksDesejados = await agendamentosNotebooksDesejadoRepository.ObterAgendamentosNotebooksDesejadoAsync();
 
             return new ServiceResponse<List<AgendamentosNotebooksDesejadoModel>>

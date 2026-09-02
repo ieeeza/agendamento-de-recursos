@@ -9,473 +9,707 @@ END;
 GO
 
 BEGIN TRANSACTION;
-CREATE TABLE [Agendamentos] (
-    [Id] int NOT NULL IDENTITY,
-    [Ativo] bit NOT NULL,
-    [Data] date NOT NULL,
-    [Descricao] nvarchar(max) NOT NULL,
-    [FuncionarioName] nvarchar(max) NOT NULL,
-    [HorarioInicio] time NOT NULL,
-    [HorarioTermino] time NOT NULL,
-    [SalaName] nvarchar(max) NOT NULL,
-    [Som] bit NOT NULL,
-    CONSTRAINT [PK_Agendamentos] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Agendamentos] (
+        [Id] int NOT NULL IDENTITY,
+        [SalaName] nvarchar(max) NOT NULL,
+        [FuncionarioName] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [HorarioInicio] time NOT NULL,
+        [HorarioTermino] time NOT NULL,
+        [Som] bit NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_Agendamentos] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Alertas] (
-    [Id] int NOT NULL IDENTITY,
-    [CriadoEm] datetime2 NOT NULL,
-    [CriadoPor] nvarchar(max) NOT NULL,
-    [Mensagem] nvarchar(max) NOT NULL,
-    [Titulo] nvarchar(max) NOT NULL,
-    CONSTRAINT [PK_Alertas] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [AgendamentosDispositivosDiversos] (
+        [Id] int NOT NULL IDENTITY,
+        [EmailFuncionario] nvarchar(max) NOT NULL,
+        [Patrimonio] nvarchar(max) NOT NULL,
+        [Nome] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [HorarioInicio] time NOT NULL,
+        [HorarioFim] time NOT NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_AgendamentosDispositivosDiversos] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Funcionarios] (
-    [Id] int NOT NULL IDENTITY,
-    [ADM] bit NOT NULL,
-    [Ativo] bit NOT NULL,
-    [DataAlteracao] datetime2 NOT NULL,
-    [DataCriacao] datetime2 NOT NULL,
-    [EmailVerified] bit NOT NULL,
-    [Funcao] nvarchar(max) NULL,
-    [LastVerify] datetime2 NULL,
-    [Name] nvarchar(max) NOT NULL,
-    [Password] nvarchar(max) NOT NULL,
-    [Token] nvarchar(max) NULL,
-    [TokenExpiration] datetime2 NULL,
-    CONSTRAINT [PK_Funcionarios] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [AgendamentosNotebooksDesejados] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioName] nvarchar(max) NOT NULL,
+        [NotebookPatrimonio] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [HorarioInicio] time NOT NULL,
+        [HorarioTermino] time NOT NULL,
+        [Ativo] bit NOT NULL,
+        [DiaTodo] bit NOT NULL,
+        [CriadoEm] datetime2 NOT NULL,
+        [Status] int NOT NULL,
+        CONSTRAINT [PK_AgendamentosNotebooksDesejados] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Notebooks] (
-    [Id] int NOT NULL IDENTITY,
-    [Disponivel] bit NOT NULL,
-    [Model] nvarchar(max) NULL,
-    [Observacao] nvarchar(max) NULL,
-    [Patrimonio] nvarchar(max) NULL,
-    CONSTRAINT [PK_Notebooks] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [AgendamentosSalaDesejados] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioName] nvarchar(max) NOT NULL,
+        [Sala] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [Inicio] time NOT NULL,
+        [Fim] time NOT NULL,
+        [Descricao] nvarchar(150) NOT NULL,
+        [Som] bit NOT NULL,
+        [Ativo] bit NOT NULL,
+        [CriadoEm] datetime2 NOT NULL,
+        [Status] int NOT NULL,
+        CONSTRAINT [PK_AgendamentosSalaDesejados] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [NotebooksAgendamentos] (
-    [Id] int NOT NULL IDENTITY,
-    [Ativo] bit NOT NULL,
-    [Data] date NOT NULL,
-    [DataEntrega] date NULL,
-    [Descricao] nvarchar(max) NOT NULL,
-    [DiaTodo] bit NOT NULL,
-    [FuncionarioName] nvarchar(max) NOT NULL,
-    [HorarioInicio] time NULL,
-    [HorarioTermino] time NULL,
-    [NotebookPatrimonio] nvarchar(max) NOT NULL,
-    CONSTRAINT [PK_NotebooksAgendamentos] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Alertas] (
+        [Id] int NOT NULL IDENTITY,
+        [Titulo] nvarchar(max) NOT NULL,
+        [Mensagem] nvarchar(max) NOT NULL,
+        [CriadoPor] nvarchar(max) NOT NULL,
+        [CriadoEm] datetime2 NOT NULL,
+        CONSTRAINT [PK_Alertas] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Requisicoes] (
-    [Id] int NOT NULL IDENTITY,
-    [DateCreate] datetime2 NOT NULL,
-    [DateLastChange] datetime2 NOT NULL,
-    [Descricao] nvarchar(max) NULL,
-    [Name] nvarchar(max) NULL,
-    [Reply] bit NOT NULL,
-    [Sala] nvarchar(max) NULL,
-    [Status] bit NOT NULL,
-    [Titulo] nvarchar(max) NULL,
-    [Upvotes] int NOT NULL,
-    CONSTRAINT [PK_Requisicoes] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [DiasBloqueados] (
+        [Id] int NOT NULL IDENTITY,
+        [NomeSala] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [DataFim] date NOT NULL,
+        [Motivo] nvarchar(max) NOT NULL,
+        [Ativo] bit NOT NULL,
+        [CriadoPor] nvarchar(max) NOT NULL,
+        [CriadoEm] datetime2 NOT NULL,
+        CONSTRAINT [PK_DiasBloqueados] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Salas] (
-    [Id] int NOT NULL IDENTITY,
-    [DataAlteracao] datetime2 NOT NULL,
-    [DataCriacao] datetime2 NOT NULL,
-    [SalaDescription] nvarchar(max) NOT NULL,
-    [SalaName] nvarchar(max) NOT NULL,
-    CONSTRAINT [PK_Salas] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [DispositivosDiversos] (
+        [Id] int NOT NULL IDENTITY,
+        [Patrimonio] nvarchar(max) NOT NULL,
+        [Nome] nvarchar(max) NOT NULL,
+        [Tipo] nvarchar(max) NOT NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [Ativo] bit NOT NULL,
+        [DataAlteracao] datetime2 NOT NULL,
+        [DataCriacao] datetime2 NOT NULL,
+        CONSTRAINT [PK_DispositivosDiversos] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [Upvote] (
-    [Id] int NOT NULL IDENTITY,
-    [ItemId] int NOT NULL,
-    [UserId] int NOT NULL,
-    CONSTRAINT [PK_Upvote] PRIMARY KEY ([Id])
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [FuncionarioDados] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioId] int NOT NULL,
+        [PhoneNumber] nvarchar(max) NULL,
+        CONSTRAINT [PK_FuncionarioDados] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE TABLE [RefreshTokens] (
-    [Id] int NOT NULL IDENTITY,
-    [CreatedAt] datetime2 NOT NULL,
-    [ExpiresAt] datetime2 NOT NULL,
-    [FuncionarioId] int NOT NULL,
-    [ReasonRevoked] nvarchar(max) NULL,
-    [ReplacedByTokenId] int NULL,
-    [Revoked] bit NOT NULL,
-    [RevokedAt] datetime2 NULL,
-    [TokenHash] nvarchar(450) NOT NULL,
-    [Used] bit NOT NULL,
-    [UsedAt] datetime2 NULL,
-    CONSTRAINT [PK_RefreshTokens] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_RefreshTokens_Funcionarios_FuncionarioId] FOREIGN KEY ([FuncionarioId]) REFERENCES [Funcionarios] ([Id]) ON DELETE CASCADE,
-    CONSTRAINT [FK_RefreshTokens_RefreshTokens_ReplacedByTokenId] FOREIGN KEY ([ReplacedByTokenId]) REFERENCES [RefreshTokens] ([Id]) ON DELETE NO ACTION
-);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [FuncionarioFuncoes] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioEmail] nvarchar(max) NOT NULL,
+        [FuncaoNome] nvarchar(max) NOT NULL,
+        [CriadoEm] datetime2 NOT NULL,
+        [CriadoPorFuncionarioEmail] nvarchar(max) NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_FuncionarioFuncoes] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE INDEX [IX_RefreshTokens_FuncionarioId] ON [RefreshTokens] ([FuncionarioId]);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Funcionarios] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(max) NOT NULL,
+        [PasswordHash] nvarchar(max) NOT NULL,
+        [IsAdmin] bit NOT NULL,
+        [LastVerify] datetime2 NULL,
+        [EmailVerified] bit NOT NULL,
+        [Ativo] bit NOT NULL,
+        [DataCriacao] datetime2 NOT NULL,
+        [DataAlteracao] datetime2 NOT NULL,
+        CONSTRAINT [PK_Funcionarios] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE INDEX [IX_RefreshTokens_ReplacedByTokenId] ON [RefreshTokens] ([ReplacedByTokenId]);
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Funcoes] (
+        [Id] int NOT NULL IDENTITY,
+        [Nome] nvarchar(100) NOT NULL,
+        [Descricao] nvarchar(max) NULL,
+        [Nivel] int NOT NULL,
+        [Modulo] int NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_Funcoes] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE UNIQUE INDEX [IX_RefreshTokens_TokenHash] ON [RefreshTokens] ([TokenHash]) WHERE [TokenHash] IS NOT NULL;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Notebooks] (
+        [Id] int NOT NULL IDENTITY,
+        [Patrimonio] nvarchar(max) NULL,
+        [Model] nvarchar(max) NULL,
+        [Disponivel] bit NOT NULL,
+        [Observacao] nvarchar(max) NULL,
+        CONSTRAINT [PK_Notebooks] PRIMARY KEY ([Id])
+    );
+END;
 
-CREATE UNIQUE INDEX [IX_Upvote_UserId_ItemId] ON [Upvote] ([UserId], [ItemId]) WHERE [UserId] IS NOT NULL AND [ItemId] IS NOT NULL;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [NotebooksAgendamentos] (
+        [Id] int NOT NULL IDENTITY,
+        [NotebookPatrimonio] nvarchar(max) NOT NULL,
+        [FuncionarioName] nvarchar(max) NOT NULL,
+        [Data] date NOT NULL,
+        [DataEntrega] date NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [HorarioInicio] time NULL,
+        [HorarioTermino] time NULL,
+        [Ativo] bit NOT NULL,
+        [DiaTodo] bit NOT NULL,
+        CONSTRAINT [PK_NotebooksAgendamentos] PRIMARY KEY ([Id])
+    );
+END;
 
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260426000000_InitialCreate', N'10.0.10');
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Salas] (
+        [Id] int NOT NULL IDENTITY,
+        [SalaName] nvarchar(max) NOT NULL,
+        [SalaDescription] nvarchar(max) NOT NULL,
+        [DataCriacao] datetime2 NOT NULL,
+        [DataAlteracao] datetime2 NOT NULL,
+        CONSTRAINT [PK_Salas] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [Tokens] (
+        [Id] int NOT NULL IDENTITY,
+        [UserId] int NOT NULL,
+        [Token] nvarchar(max) NOT NULL,
+        [Purpose] int NOT NULL,
+        [CreatedAt] date NOT NULL,
+        [TokenExpiration] datetime2 NOT NULL,
+        [IsExpired] bit NOT NULL,
+        CONSTRAINT [PK_Tokens] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [RefreshTokens] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioId] int NOT NULL,
+        [TokenHash] nvarchar(450) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [ExpiresAt] datetime2 NOT NULL,
+        [Revoked] bit NOT NULL,
+        [RevokedAt] datetime2 NULL,
+        [Used] bit NOT NULL,
+        [UsedAt] datetime2 NULL,
+        [ReplacedByTokenId] int NULL,
+        [ReasonRevoked] nvarchar(max) NULL,
+        CONSTRAINT [PK_RefreshTokens] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RefreshTokens_Funcionarios_FuncionarioId] FOREIGN KEY ([FuncionarioId]) REFERENCES [Funcionarios] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_RefreshTokens_RefreshTokens_ReplacedByTokenId] FOREIGN KEY ([ReplacedByTokenId]) REFERENCES [RefreshTokens] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [FuncionarioFuncaoSalaPermissoes] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncaoId] int NOT NULL,
+        [Escopo] int NOT NULL,
+        [PodeVisualizar] bit NOT NULL,
+        [PodeAgendar] bit NOT NULL,
+        [PodeCancelar] bit NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_FuncionarioFuncaoSalaPermissoes] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_Funcoes_FuncaoId] FOREIGN KEY ([FuncaoId]) REFERENCES [Funcoes] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE TABLE [FuncionarioFuncaoSalasPermitidas] (
+        [Id] int NOT NULL IDENTITY,
+        [FuncionarioFuncaoSalaPermissaoId] int NOT NULL,
+        [SalaId] int NOT NULL,
+        [Ativo] bit NOT NULL,
+        CONSTRAINT [PK_FuncionarioFuncaoSalasPermitidas] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_FuncionarioFuncaoSalasPermitidas_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncaoSalaPermissaoId] FOREIGN KEY ([FuncionarioFuncaoSalaPermissaoId]) REFERENCES [FuncionarioFuncaoSalaPermissoes] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_FuncionarioFuncaoSalasPermitidas_Salas_SalaId] FOREIGN KEY ([SalaId]) REFERENCES [Salas] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_FuncionarioFuncaoSalaPermissoes_FuncaoId] ON [FuncionarioFuncaoSalaPermissoes] ([FuncaoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_FuncionarioFuncaoSalasPermitidas_FuncionarioFuncaoSalaPermissaoId_SalaId] ON [FuncionarioFuncaoSalasPermitidas] ([FuncionarioFuncaoSalaPermissaoId], [SalaId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE INDEX [IX_FuncionarioFuncaoSalasPermitidas_SalaId] ON [FuncionarioFuncaoSalasPermitidas] ([SalaId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Funcoes_Nome] ON [Funcoes] ([Nome]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE INDEX [IX_RefreshTokens_FuncionarioId] ON [RefreshTokens] ([FuncionarioId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE INDEX [IX_RefreshTokens_ReplacedByTokenId] ON [RefreshTokens] ([ReplacedByTokenId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_RefreshTokens_TokenHash] ON [RefreshTokens] ([TokenHash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829140240_InitialMigration'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20260829140240_InitialMigration', N'10.0.10');
+END;
 
 COMMIT;
 GO
 
 BEGIN TRANSACTION;
-CREATE TABLE [DiasBloqueados] (
-    [Id] int NOT NULL IDENTITY,
-    [NomeSala] nvarchar(max) NOT NULL,
-    [Data] date NOT NULL,
-    [DataFim] date NOT NULL,
-    [Motivo] nvarchar(max) NOT NULL,
-    [Ativo] bit NOT NULL,
-    [CriadoPor] nvarchar(max) NOT NULL,
-    [CriadoEm] datetime2 NOT NULL,
-    CONSTRAINT [PK_DiasBloqueados] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260427114517_AtualizarTabelaDiasBloqueados', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [AgendamentosSalaDesejados] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioName] nvarchar(max) NOT NULL,
-    [Sala] nvarchar(max) NOT NULL,
-    [Data] date NOT NULL,
-    [Inicio] time NOT NULL,
-    [Fim] time NOT NULL,
-    [Descricao] nvarchar(150) NOT NULL,
-    [Som] bit NOT NULL,
-    [Ativo] bit NOT NULL,
-    [CriadoEm] datetime2 NOT NULL,
-    [Status] int NOT NULL,
-    CONSTRAINT [PK_AgendamentosSalaDesejados] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260504160359_AdicionarTabelaAgendamentosSalaDesejo', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [AgendamentosNotebooksDesejados] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioName] nvarchar(max) NOT NULL,
-    [NotebookPatrimonio] nvarchar(max) NOT NULL,
-    [Data] date NOT NULL,
-    [DataEntrega] date NULL,
-    [Descricao] nvarchar(max) NOT NULL,
-    [HorarioInicio] time NULL,
-    [HorarioTermino] time NULL,
-    [Ativo] bit NOT NULL,
-    [DiaTodo] bit NOT NULL,
-    [CriadoEm] datetime2 NOT NULL,
-    [Status] int NOT NULL,
-    CONSTRAINT [PK_AgendamentosNotebooksDesejados] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260506114702_CriarTabelaAgendamentosNotebooksDesejados', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-DECLARE @var nvarchar(max);
-SELECT @var = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AgendamentosNotebooksDesejados]') AND [c].[name] = N'DataEntrega');
-IF @var IS NOT NULL EXEC(N'ALTER TABLE [AgendamentosNotebooksDesejados] DROP CONSTRAINT ' + @var + ';');
-ALTER TABLE [AgendamentosNotebooksDesejados] DROP COLUMN [DataEntrega];
-
-DECLARE @var1 nvarchar(max);
-SELECT @var1 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AgendamentosNotebooksDesejados]') AND [c].[name] = N'HorarioTermino');
-IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [AgendamentosNotebooksDesejados] DROP CONSTRAINT ' + @var1 + ';');
-UPDATE [AgendamentosNotebooksDesejados] SET [HorarioTermino] = '00:00:00' WHERE [HorarioTermino] IS NULL;
-ALTER TABLE [AgendamentosNotebooksDesejados] ALTER COLUMN [HorarioTermino] time NOT NULL;
-ALTER TABLE [AgendamentosNotebooksDesejados] ADD DEFAULT '00:00:00' FOR [HorarioTermino];
-
-DECLARE @var2 nvarchar(max);
-SELECT @var2 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AgendamentosNotebooksDesejados]') AND [c].[name] = N'HorarioInicio');
-IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [AgendamentosNotebooksDesejados] DROP CONSTRAINT ' + @var2 + ';');
-UPDATE [AgendamentosNotebooksDesejados] SET [HorarioInicio] = '00:00:00' WHERE [HorarioInicio] IS NULL;
-ALTER TABLE [AgendamentosNotebooksDesejados] ALTER COLUMN [HorarioInicio] time NOT NULL;
-ALTER TABLE [AgendamentosNotebooksDesejados] ADD DEFAULT '00:00:00' FOR [HorarioInicio];
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260507171312_AtualizarDadosDeAlgumasTabelas', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [FuncionarioFuncoes] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioId] int NOT NULL,
-    [FuncaoId] int NOT NULL,
-    [CriadoEm] datetime2 NOT NULL,
-    [CriadoPorFuncionarioId] int NOT NULL,
-    [Ativo] bit NOT NULL,
-    CONSTRAINT [PK_FuncionarioFuncoes] PRIMARY KEY ([Id])
-);
-
-CREATE TABLE [Funcoes] (
-    [Id] int NOT NULL IDENTITY,
-    [Nome] nvarchar(100) NOT NULL,
-    [Descricao] nvarchar(max) NULL,
-    [Nivel] int NOT NULL,
-    [Modulo] int NOT NULL,
-    [Ativo] bit NOT NULL,
-    CONSTRAINT [PK_Funcoes] PRIMARY KEY ([Id])
-);
-
-CREATE UNIQUE INDEX [IX_Funcoes_Nome] ON [Funcoes] ([Nome]);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260519140216_CriarTabelaFuncoesEFuncionarioFuncoes', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-DECLARE @var3 nvarchar(max);
-SELECT @var3 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FuncionarioFuncoes]') AND [c].[name] = N'CriadoPorFuncionarioId');
-IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [FuncionarioFuncoes] DROP CONSTRAINT ' + @var3 + ';');
-ALTER TABLE [FuncionarioFuncoes] DROP COLUMN [CriadoPorFuncionarioId];
-
-DECLARE @var4 nvarchar(max);
-SELECT @var4 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FuncionarioFuncoes]') AND [c].[name] = N'FuncaoId');
-IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [FuncionarioFuncoes] DROP CONSTRAINT ' + @var4 + ';');
-ALTER TABLE [FuncionarioFuncoes] DROP COLUMN [FuncaoId];
-
-DECLARE @var5 nvarchar(max);
-SELECT @var5 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[FuncionarioFuncoes]') AND [c].[name] = N'FuncionarioId');
-IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [FuncionarioFuncoes] DROP CONSTRAINT ' + @var5 + ';');
-ALTER TABLE [FuncionarioFuncoes] DROP COLUMN [FuncionarioId];
-
-ALTER TABLE [FuncionarioFuncoes] ADD [CriadoPorFuncionarioEmail] nvarchar(max) NOT NULL DEFAULT N'';
-
-ALTER TABLE [FuncionarioFuncoes] ADD [FuncaoNome] nvarchar(max) NOT NULL DEFAULT N'';
-
-ALTER TABLE [FuncionarioFuncoes] ADD [FuncionarioEmail] nvarchar(max) NOT NULL DEFAULT N'';
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260521172335_AtualizarTipoColunasTabelaFuncaoFuncionario', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [FuncionarioFuncaoSalaPermissoes] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioFuncaoId] int NOT NULL,
-    [Escopo] int NOT NULL,
-    [PodeVisualizar] bit NOT NULL,
-    [PodeAgendar] bit NOT NULL,
-    [PodeCancelar] bit NOT NULL,
-    [Ativo] bit NOT NULL,
-    CONSTRAINT [PK_FuncionarioFuncaoSalaPermissoes] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncoes_FuncionarioFuncaoId] FOREIGN KEY ([FuncionarioFuncaoId]) REFERENCES [FuncionarioFuncoes] ([Id]) ON DELETE CASCADE
-);
-
-CREATE TABLE [FuncionarioFuncaoSalasPermitidas] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioFuncaoSalaPermissaoId] int NOT NULL,
-    [SalaId] int NOT NULL,
-    [Ativo] bit NOT NULL,
-    CONSTRAINT [PK_FuncionarioFuncaoSalasPermitidas] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_FuncionarioFuncaoSalasPermitidas_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncaoSalaPermissaoId] FOREIGN KEY ([FuncionarioFuncaoSalaPermissaoId]) REFERENCES [FuncionarioFuncaoSalaPermissoes] ([Id]) ON DELETE CASCADE,
-    CONSTRAINT [FK_FuncionarioFuncaoSalasPermitidas_Salas_SalaId] FOREIGN KEY ([SalaId]) REFERENCES [Salas] ([Id]) ON DELETE CASCADE
-);
-
-CREATE UNIQUE INDEX [IX_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncaoId] ON [FuncionarioFuncaoSalaPermissoes] ([FuncionarioFuncaoId]);
-
-CREATE UNIQUE INDEX [IX_FuncionarioFuncaoSalasPermitidas_FuncionarioFuncaoSalaPermissaoId_SalaId] ON [FuncionarioFuncaoSalasPermitidas] ([FuncionarioFuncaoSalaPermissaoId], [SalaId]);
-
-CREATE INDEX [IX_FuncionarioFuncaoSalasPermitidas_SalaId] ON [FuncionarioFuncaoSalasPermitidas] ([SalaId]);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260526164531_CriarTabelaPermissaoSalaESalasPermitidas', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-ALTER TABLE [FuncionarioFuncaoSalaPermissoes] DROP CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncoes_FuncionarioFuncaoId];
-
-EXEC sp_rename N'[FuncionarioFuncaoSalaPermissoes].[FuncionarioFuncaoId]', N'FuncaoId', 'COLUMN';
-
-EXEC sp_rename N'[FuncionarioFuncaoSalaPermissoes].[IX_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncaoId]', N'IX_FuncionarioFuncaoSalaPermissoes_FuncaoId', 'INDEX';
-
-ALTER TABLE [FuncionarioFuncaoSalaPermissoes] ADD CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncoes_FuncaoId] FOREIGN KEY ([FuncaoId]) REFERENCES [FuncionarioFuncoes] ([Id]) ON DELETE CASCADE;
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260527105416_atualizarTabelaFuncaoSalaPermissao', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-ALTER TABLE [FuncionarioFuncaoSalaPermissoes] DROP CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_FuncionarioFuncoes_FuncaoId];
-
-ALTER TABLE [FuncionarioFuncaoSalaPermissoes] ADD CONSTRAINT [FK_FuncionarioFuncaoSalaPermissoes_Funcoes_FuncaoId] FOREIGN KEY ([FuncaoId]) REFERENCES [Funcoes] ([Id]) ON DELETE NO ACTION;
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260527112840_FixMigrationAtualizarColuna', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-DROP TABLE [Requisicoes];
-
-DROP TABLE [Upvote];
-
-DECLARE @var6 nvarchar(max);
-SELECT @var6 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Funcionarios]') AND [c].[name] = N'Funcao');
-IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [Funcionarios] DROP CONSTRAINT ' + @var6 + ';');
-ALTER TABLE [Funcionarios] DROP COLUMN [Funcao];
-
-DECLARE @var7 nvarchar(max);
-SELECT @var7 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Funcionarios]') AND [c].[name] = N'Token');
-IF @var7 IS NOT NULL EXEC(N'ALTER TABLE [Funcionarios] DROP CONSTRAINT ' + @var7 + ';');
-ALTER TABLE [Funcionarios] DROP COLUMN [Token];
-
-DECLARE @var8 nvarchar(max);
-SELECT @var8 = QUOTENAME([d].[name])
-FROM [sys].[default_constraints] [d]
-INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
-WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Funcionarios]') AND [c].[name] = N'TokenExpiration');
-IF @var8 IS NOT NULL EXEC(N'ALTER TABLE [Funcionarios] DROP CONSTRAINT ' + @var8 + ';');
-ALTER TABLE [Funcionarios] DROP COLUMN [TokenExpiration];
-
-EXEC sp_rename N'[Funcionarios].[Password]', N'PasswordHash', 'COLUMN';
-
-EXEC sp_rename N'[Funcionarios].[ADM]', N'IsAdmin', 'COLUMN';
-
-CREATE TABLE [Tokens] (
-    [Id] int NOT NULL IDENTITY,
-    [UserId] int NOT NULL,
-    [Token] nvarchar(max) NOT NULL,
-    [CreatedAt] date NOT NULL,
-    [TokenExpiration] datetime2 NOT NULL,
-    [IsExpired] bit NOT NULL,
-    CONSTRAINT [PK_Tokens] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260626150254_CreateTokensTable', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-ALTER TABLE [Tokens] ADD [Purpose] int NOT NULL DEFAULT 0;
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260626162000_AddPurposeToTokens', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [DispositivosDiversos] (
-    [Id] int NOT NULL IDENTITY,
-    [Patrimonio] nvarchar(max) NOT NULL,
-    [Name] nvarchar(max) NOT NULL,
-    [Type] nvarchar(max) NOT NULL,
-    [Description] nvarchar(max) NOT NULL,
-    [IsActive] bit NOT NULL,
-    [UpdatedAt] datetime2 NOT NULL,
-    [CreatedAt] datetime2 NOT NULL,
-    CONSTRAINT [PK_DispositivosDiversos] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260702110238_AddDispositivosDiversosTable', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-EXEC sp_rename N'[DispositivosDiversos].[UpdatedAt]', N'DataAlteracao', 'COLUMN';
-
-EXEC sp_rename N'[DispositivosDiversos].[Type]', N'Tipo', 'COLUMN';
-
-EXEC sp_rename N'[DispositivosDiversos].[Name]', N'Nome', 'COLUMN';
-
-EXEC sp_rename N'[DispositivosDiversos].[IsActive]', N'Ativo', 'COLUMN';
-
-EXEC sp_rename N'[DispositivosDiversos].[Description]', N'Descricao', 'COLUMN';
-
-EXEC sp_rename N'[DispositivosDiversos].[CreatedAt]', N'DataCriacao', 'COLUMN';
-
-CREATE TABLE [AgendamentosDispositivosDiversos] (
-    [Id] int NOT NULL IDENTITY,
-    [EmailFuncionario] nvarchar(max) NOT NULL,
-    [Patrimonio] nvarchar(max) NOT NULL,
-    [Nome] nvarchar(max) NOT NULL,
-    [Data] date NOT NULL,
-    [HorarioInicio] time NOT NULL,
-    [HorarioFim] time NOT NULL,
-    [Descricao] nvarchar(max) NOT NULL,
-    [Ativo] bit NOT NULL,
-    CONSTRAINT [PK_AgendamentosDispositivosDiversos] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260702131451_AddAgendamentosDispositivosDiversos', N'10.0.10');
-
-COMMIT;
-GO
-
-BEGIN TRANSACTION;
-CREATE TABLE [FuncionarioDados] (
-    [Id] int NOT NULL IDENTITY,
-    [FuncionarioId] int NOT NULL,
-    [PhoneNumber] nvarchar(max) NULL,
-    CONSTRAINT [PK_FuncionarioDados] PRIMARY KEY ([Id])
-);
-
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES (N'20260827213030_refactotdatabase', N'10.0.10');
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    IF EXISTS (SELECT 1 FROM [Funcionarios] WHERE LEN([Name]) > 320)
+        THROW 51000, 'Existem emails de funcionários com mais de 320 caracteres.', 1;
+    IF EXISTS (SELECT [Name] FROM [Funcionarios] GROUP BY [Name] HAVING COUNT(*) > 1)
+        THROW 51000, 'Existem emails de funcionários duplicados. Corrija-os antes da migration.', 1;
+    IF EXISTS (SELECT 1 FROM [Salas] WHERE LEN([SalaName]) > 100)
+        THROW 51000, 'Existem nomes de salas com mais de 100 caracteres.', 1;
+    IF EXISTS (SELECT [SalaName] FROM [Salas] GROUP BY [SalaName] HAVING COUNT(*) > 1)
+        THROW 51000, 'Existem nomes de salas duplicados. Corrija-os antes da migration.', 1;
+    IF EXISTS (SELECT 1 FROM [Notebooks] WHERE LEN([Patrimonio]) > 100)
+        THROW 51000, 'Existem patrimônios de notebooks com mais de 100 caracteres.', 1;
+    IF EXISTS (SELECT [Patrimonio] FROM [Notebooks] WHERE [Patrimonio] IS NOT NULL GROUP BY [Patrimonio] HAVING COUNT(*) > 1)
+        THROW 51000, 'Existem patrimônios de notebooks duplicados. Corrija-os antes da migration.', 1;
+    IF EXISTS (SELECT 1 FROM [DispositivosDiversos] WHERE LEN([Patrimonio]) > 100)
+        THROW 51000, 'Existem patrimônios de dispositivos com mais de 100 caracteres.', 1;
+    IF EXISTS (SELECT [Patrimonio] FROM [DispositivosDiversos] GROUP BY [Patrimonio] HAVING COUNT(*) > 1)
+        THROW 51000, 'Existem patrimônios de dispositivos duplicados. Corrija-os antes da migration.', 1;
+    IF EXISTS (SELECT 1 FROM [Tokens] WHERE LEN([Token]) > 64)
+        THROW 51000, 'Existem tokens incompatíveis com o armazenamento seguro de hash.', 1;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Tokens]') AND [c].[name] = N'Token');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Tokens] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [Tokens] ALTER COLUMN [Token] nvarchar(64) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var1 nvarchar(max);
+    SELECT @var1 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Salas]') AND [c].[name] = N'SalaName');
+    IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [Salas] DROP CONSTRAINT ' + @var1 + ';');
+    ALTER TABLE [Salas] ALTER COLUMN [SalaName] nvarchar(100) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DROP INDEX [IX_RefreshTokens_TokenHash] ON [RefreshTokens];
+    DECLARE @var2 nvarchar(max);
+    SELECT @var2 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[RefreshTokens]') AND [c].[name] = N'TokenHash');
+    IF @var2 IS NOT NULL EXEC(N'ALTER TABLE [RefreshTokens] DROP CONSTRAINT ' + @var2 + ';');
+    ALTER TABLE [RefreshTokens] ALTER COLUMN [TokenHash] nvarchar(64) NOT NULL;
+    CREATE UNIQUE INDEX [IX_RefreshTokens_TokenHash] ON [RefreshTokens] ([TokenHash]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var3 nvarchar(max);
+    SELECT @var3 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[NotebooksAgendamentos]') AND [c].[name] = N'NotebookPatrimonio');
+    IF @var3 IS NOT NULL EXEC(N'ALTER TABLE [NotebooksAgendamentos] DROP CONSTRAINT ' + @var3 + ';');
+    ALTER TABLE [NotebooksAgendamentos] ALTER COLUMN [NotebookPatrimonio] nvarchar(100) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var4 nvarchar(max);
+    SELECT @var4 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[NotebooksAgendamentos]') AND [c].[name] = N'FuncionarioName');
+    IF @var4 IS NOT NULL EXEC(N'ALTER TABLE [NotebooksAgendamentos] DROP CONSTRAINT ' + @var4 + ';');
+    ALTER TABLE [NotebooksAgendamentos] ALTER COLUMN [FuncionarioName] nvarchar(320) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var5 nvarchar(max);
+    SELECT @var5 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Notebooks]') AND [c].[name] = N'Patrimonio');
+    IF @var5 IS NOT NULL EXEC(N'ALTER TABLE [Notebooks] DROP CONSTRAINT ' + @var5 + ';');
+    ALTER TABLE [Notebooks] ALTER COLUMN [Patrimonio] nvarchar(100) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var6 nvarchar(max);
+    SELECT @var6 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Funcionarios]') AND [c].[name] = N'Name');
+    IF @var6 IS NOT NULL EXEC(N'ALTER TABLE [Funcionarios] DROP CONSTRAINT ' + @var6 + ';');
+    ALTER TABLE [Funcionarios] ALTER COLUMN [Name] nvarchar(320) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var7 nvarchar(max);
+    SELECT @var7 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DispositivosDiversos]') AND [c].[name] = N'Patrimonio');
+    IF @var7 IS NOT NULL EXEC(N'ALTER TABLE [DispositivosDiversos] DROP CONSTRAINT ' + @var7 + ';');
+    ALTER TABLE [DispositivosDiversos] ALTER COLUMN [Patrimonio] nvarchar(100) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var8 nvarchar(max);
+    SELECT @var8 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[DiasBloqueados]') AND [c].[name] = N'NomeSala');
+    IF @var8 IS NOT NULL EXEC(N'ALTER TABLE [DiasBloqueados] DROP CONSTRAINT ' + @var8 + ';');
+    ALTER TABLE [DiasBloqueados] ALTER COLUMN [NomeSala] nvarchar(450) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var9 nvarchar(max);
+    SELECT @var9 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AgendamentosDispositivosDiversos]') AND [c].[name] = N'Patrimonio');
+    IF @var9 IS NOT NULL EXEC(N'ALTER TABLE [AgendamentosDispositivosDiversos] DROP CONSTRAINT ' + @var9 + ';');
+    ALTER TABLE [AgendamentosDispositivosDiversos] ALTER COLUMN [Patrimonio] nvarchar(100) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var10 nvarchar(max);
+    SELECT @var10 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[AgendamentosDispositivosDiversos]') AND [c].[name] = N'EmailFuncionario');
+    IF @var10 IS NOT NULL EXEC(N'ALTER TABLE [AgendamentosDispositivosDiversos] DROP CONSTRAINT ' + @var10 + ';');
+    ALTER TABLE [AgendamentosDispositivosDiversos] ALTER COLUMN [EmailFuncionario] nvarchar(320) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var11 nvarchar(max);
+    SELECT @var11 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Agendamentos]') AND [c].[name] = N'SalaName');
+    IF @var11 IS NOT NULL EXEC(N'ALTER TABLE [Agendamentos] DROP CONSTRAINT ' + @var11 + ';');
+    ALTER TABLE [Agendamentos] ALTER COLUMN [SalaName] nvarchar(100) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    DECLARE @var12 nvarchar(max);
+    SELECT @var12 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Agendamentos]') AND [c].[name] = N'FuncionarioName');
+    IF @var12 IS NOT NULL EXEC(N'ALTER TABLE [Agendamentos] DROP CONSTRAINT ' + @var12 + ';');
+    ALTER TABLE [Agendamentos] ALTER COLUMN [FuncionarioName] nvarchar(320) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_Tokens_UserId_Purpose_IsExpired_Id] ON [Tokens] ([UserId], [Purpose], [IsExpired], [Id]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Salas_SalaName] ON [Salas] ([SalaName]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_NotebooksAgendamentos_FuncionarioName_Ativo_Data] ON [NotebooksAgendamentos] ([FuncionarioName], [Ativo], [Data]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_NotebooksAgendamentos_NotebookPatrimonio_Ativo_Data_DataEntrega] ON [NotebooksAgendamentos] ([NotebookPatrimonio], [Ativo], [Data], [DataEntrega]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_Notebooks_Patrimonio] ON [Notebooks] ([Patrimonio]) WHERE [Patrimonio] IS NOT NULL');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Funcionarios_Name] ON [Funcionarios] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_DispositivosDiversos_Patrimonio] ON [DispositivosDiversos] ([Patrimonio]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_DiasBloqueados_NomeSala_Ativo_Data_DataFim] ON [DiasBloqueados] ([NomeSala], [Ativo], [Data], [DataFim]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_AgendamentosDispositivosDiversos_EmailFuncionario_Ativo_Data] ON [AgendamentosDispositivosDiversos] ([EmailFuncionario], [Ativo], [Data]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_AgendamentosDispositivosDiversos_Patrimonio_Data_Ativo_HorarioInicio_HorarioFim] ON [AgendamentosDispositivosDiversos] ([Patrimonio], [Data], [Ativo], [HorarioInicio], [HorarioFim]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_Agendamentos_FuncionarioName_Ativo_Data] ON [Agendamentos] ([FuncionarioName], [Ativo], [Data]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    CREATE INDEX [IX_Agendamentos_SalaName_Data_Ativo_HorarioInicio_HorarioTermino] ON [Agendamentos] ([SalaName], [Data], [Ativo], [HorarioInicio], [HorarioTermino]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20260829192657_TechnicalHardening'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20260829192657_TechnicalHardening', N'10.0.10');
+END;
 
 COMMIT;
 GO

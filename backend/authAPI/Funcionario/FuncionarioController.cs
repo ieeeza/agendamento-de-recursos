@@ -92,7 +92,7 @@ namespace authAPI.Funcionario
         }
 
         [HttpPost("atualizar/senha")]
-        public async Task<ActionResult<ServiceResponse<FuncionarioModel>>> AtualizarSenhaFuncionarioAdmin([FromBody] FuncionarioCredenciaisDto funcionarioCredenciais)
+        public async Task<ActionResult<ServiceResponse<string>>> AtualizarSenhaFuncionarioAdmin([FromBody] FuncionarioCredenciaisDto funcionarioCredenciais)
         {
             return Ok(await funcionarioInterface.AtualizarSenhaFuncionarioAdmin(funcionarioCredenciais));
         }

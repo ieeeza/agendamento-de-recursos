@@ -9,7 +9,7 @@ import { FuncaoType, ModuloFuncao, NivelFuncao } from "@/types/funcoes/funcao";
 export default function FuncaoComponent() {
   const [modalOpcoesAberto, setModalOpcoesAberto] = useState<boolean>(false);
   const [funcaoSelecionada, setFuncaoSelecionada] = useState<FuncaoType>({
-    id: "",
+    id: 0,
     nome: "",
     descricao: "",
     modulo: "" as ModuloFuncao,
@@ -23,8 +23,8 @@ export default function FuncaoComponent() {
   const { funcoes, isLoading, isError } = useListarTodasAsFuncoes();
   const deletarFuncao = useDeletarFuncao();
 
-  async function lidarDeletarFuncao(nome: string): Promise<void> {
-    deletarFuncao.mutate({ nome });
+  async function lidarDeletarFuncao(id: number): Promise<void> {
+    deletarFuncao.mutate({ id });
   }
 
   return (

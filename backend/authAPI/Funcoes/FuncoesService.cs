@@ -9,6 +9,7 @@ using authAPI.Funcoes.Dtos;
 using authAPI.Funcoes.Interface;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
 
 namespace authAPI.Funcoes
 {
@@ -18,11 +19,14 @@ namespace authAPI.Funcoes
         IFuncionarioFuncaoSalaPermissaoRepositoryInterface funcionarioFuncaoSalaPermissaoRepository,
         IFuncionarioFuncaoSalaPermitidaRepositoryInterface funcionarioFuncaoSalaPermitidaRepository,
         IValidator<FuncoesModel> funcoesValidator,
-        CriarFuncaoVerificação criarFuncaoVerificação
+        CriarFuncaoVerificação criarFuncaoVerificação,
+        CurrentUserService currentUserService
     ) : IFuncoesServiceInterface
     {
         public async Task<ServiceResponse<string>> AtualizarFuncaoAsync(string nome, FuncoesModel funcaoAtualizada)
         {
+            await currentUserService.EnsureAdmin();
+
             if (funcaoAtualizada == null)
                 throw new BadRequestException("Os dados não podem ser nulos.");
 
@@ -57,6 +61,10 @@ namespace authAPI.Funcoes
 
             FuncoesModel funcao = await funcoesRepository.BuscarFuncaoPeloNomeAsync(funcaoNome)
                 ?? throw new NotFoundException("Função não encontrada");
+
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin)
+                await funcionarioFuncoesRepository.BuscarFuncionarioFuncao(currentUser.Name, funcao.Nome);
 
             List<FuncionarioFuncoesModel> funcionariosComAFuncao = await funcionarioFuncoesRepository.ListarFuncionariosPelaFuncaoAsync(funcao.Nome);
 
@@ -113,6 +121,8 @@ namespace authAPI.Funcoes
         }
         public async Task<ServiceResponse<string>> CriarFuncaoAsync(FuncoesModel novaFuncao)
         {
+            await currentUserService.EnsureAdmin();
+
             FluentValidation.Results.ValidationResult resultado = await funcoesValidator.ValidateAsync(novaFuncao);
 
             if (!resultado.IsValid)
@@ -141,6 +151,8 @@ namespace authAPI.Funcoes
         }
         public async Task<ServiceResponse<string>> DeletarFuncaoAsync(int id)
         {
+            await currentUserService.EnsureAdmin();
+
             if (id <= 0)
                 throw new BadRequestException("O ID da função não pode ser inválido.");
 

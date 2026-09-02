@@ -27,11 +27,6 @@ namespace authAPI.Funcionario
             return await context.Funcionarios.AnyAsync(x => x.Name == email && !x.Ativo);
         }
 
-        public async Task ChecaSeUsuarioAdministrador(string email)
-        {
-            if (!await context.Funcionarios.AnyAsync(x => x.Name == email && x.IsAdmin && x.Ativo))
-                throw new UnauthorizedException("Acesso negado. Usuário não é administrador.");
-        }
         public async Task<List<string>> AdministradoresAtivos()
         {
             return await context.Funcionarios

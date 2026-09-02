@@ -9,9 +9,9 @@ import { toast } from "react-toastify";
 export default function ModalOpcoesFuncao({ open, onClose, funcao }: Readonly<ModalOpcoesFuncaoProps>) {
   const [salasSelecionadas, setSalasSelecionadas] = useState<string[]>([]);
   const [permissao] = useState<FuncaoPermissaoSalaType>({
-    funcaoId: "",
+    funcaoId: 0,
     escopo: "" as Escopos,
-    podeVizualizar: false,
+    podeVisualizar: false,
     podeAgendar: false,
     podeCancelar: false,
     salaIds: [],
@@ -30,10 +30,10 @@ export default function ModalOpcoesFuncao({ open, onClose, funcao }: Readonly<Mo
     const novaPermissao: FuncaoPermissaoSalaType = {
       funcaoId: funcao.id,
       escopo: salasSelecionadas.includes("Todas") ? "Todas" : "Especificas",
-      podeVizualizar: funcao.nivel === "Normal" ? true : permissao.podeVizualizar,
+      podeVisualizar: funcao.nivel === "Normal" ? true : permissao.podeVisualizar,
       podeAgendar: funcao.nivel === "Normal" ? true : permissao.podeAgendar,
       podeCancelar: funcao.nivel === "Normal" ? true : permissao.podeCancelar,
-      salaIds: salasSelecionadas,
+      salaIds: salasSelecionadas.map(Number),
     };
 
     criarPermissao.mutate(novaPermissao);

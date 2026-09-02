@@ -4,9 +4,9 @@ using authAPI.AgendamentosSala.Validadores;
 using authAPI.Dtos;
 using authAPI.Email;
 using authAPI.Exceptions;
-using authAPI.Funcionario.Interface;
 using authAPI.Models;
 using Microsoft.AspNetCore.Mvc;
+using authAPI.Security;
 
 namespace authAPI.AgendamentosNotebooks
 {
@@ -14,8 +14,8 @@ namespace authAPI.AgendamentosNotebooks
         (
             EmailService emailService,
             IAgendamentosNotebooksRepository agendamentosNotebooksRepository,
-            IFuncionarioRepositoryInterface funcionarioRepository,
-            IAgendamentosNotebooksDesejadoInterface agendamentosNotebooksDesejadoService
+            IAgendamentosNotebooksDesejadoInterface agendamentosNotebooksDesejadoService,
+            CurrentUserService currentUserService
         ) : IAgendamentosNotebooksInterface
     {
         static readonly TimeOnly meioDia = new(12, 0);
@@ -39,6 +39,10 @@ namespace authAPI.AgendamentosNotebooks
             {
                 throw new BadRequestException("O campo de busca deve ser um ID numérico ou um email válido.");
             }
+
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin && agendamentos.Any(x => !string.Equals(x.FuncionarioName, currentUser.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new ForbiddenException("Acesso negado a agendamentos de outro funcionário.");
 
             return new ServiceResponse<List<AgendamentosNotebooksModel>>
             {
@@ -94,7 +98,8 @@ namespace authAPI.AgendamentosNotebooks
         }
         public async Task<ServiceResponse<string>> ApagarAgendamentoNotebook(int id, string email)
         {
-            AgendamentosNotebooksModel? agendamento = await agendamentosNotebooksRepository.BuscarAgendamentoNotebooksPorIdEmail(id, email)
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            AgendamentosNotebooksModel? agendamento = await agendamentosNotebooksRepository.BuscarAgendamentoNotebooksPorIdEmail(id, currentUser.Name)
                 ?? throw new NotFoundException("Agendamento não existe!");
 
             await agendamentosNotebooksRepository.ApagarAgendamento(agendamento);
@@ -110,7 +115,7 @@ namespace authAPI.AgendamentosNotebooks
         }
         public async Task<ServiceResponse<string>> ApagarAgendamentoNotebookAdministrador(int id, string email)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(email);
+            await currentUserService.EnsureAdmin();
 
             AgendamentosNotebooksModel agendamento = await agendamentosNotebooksRepository.BuscarAgendamentoNotebooksPorId(id)
                 ?? throw new NotFoundException("Agendamento não existe!");

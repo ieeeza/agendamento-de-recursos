@@ -9,7 +9,7 @@ const endpoints = {
   BuscarDadosFuncao: (funcaoNome: string) => `${API_BASE_URL}/api/Funcoes/dados/${funcaoNome}`,
   criarFuncao: () => `${API_BASE_URL}/api/Funcoes/criar`,
   atualizarFuncao: (nome: string) => `${API_BASE_URL}/api/Funcoes/atualizar/${nome}`,
-  deletarFuncao: (id: string) => `${API_BASE_URL}/api/Funcoes/deletar/${id}`,
+  deletarFuncao: (id: number) => `${API_BASE_URL}/api/Funcoes/deletar/${id}`,
 };
 
 export async function listarTodasAsFuncoes(): Promise<ResponseApiType<FuncaoType[]>> {
@@ -74,7 +74,7 @@ export async function atualizarFuncao(nome: string, funcao: FuncaoType): Promise
   return responseData;
 }
 
-export async function deletarFuncao(id: string): Promise<ResponseApiType<void>> {
+export async function deletarFuncao(id: number): Promise<ResponseApiType<void>> {
   const url = endpoints.deletarFuncao(id);
   const response = await authFetch(url, {
     method: "POST",

@@ -1,7 +1,8 @@
 export const APP_NAME = "Resource Scheduler";
 export const APP_DESCRIPTION = "Resource and environment booking management";
 
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:5000").replace(/\/$/, "");
+// Empty means same-origin, which is the safe production default when the export is served by the API/IIS.
+export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
 
 export const ALLOWED_EMAIL_DOMAIN = (process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN || "")
   .trim()

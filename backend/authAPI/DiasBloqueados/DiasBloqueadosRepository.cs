@@ -13,22 +13,35 @@ namespace authAPI.DiasBloqueados
         }
         public async Task<DiasBloqueadosModel?> BuscarDiaBloqueadoPorData(DateOnly data)
         {
-            return await context.DiasBloqueados.Where(x => x.Data == data && x.Ativo).FirstOrDefaultAsync();
+            return await context.DiasBloqueados.FirstOrDefaultAsync(x =>
+                x.Ativo && x.Data <= data && x.DataFim >= data);
         }
 
         public async Task<DiasBloqueadosModel?> BuscarDiaBloqueadoPorDataESalaAgendamentoSala(DateOnly data, string nomeSala)
         {
-            return await context.DiasBloqueados.Where(
-                x => x.Data == data && x.NomeSala == nomeSala && x.Ativo
-                || (x.Data == data && x.NomeSala == "tudo" && x.Ativo)
-                || (x.Data == data && x.NomeSala == "todas" && x.Ativo))
-            .FirstOrDefaultAsync();
+            return await context.DiasBloqueados.FirstOrDefaultAsync(x =>
+                x.Ativo &&
+                x.Data <= data &&
+                x.DataFim >= data &&
+                (x.NomeSala == nomeSala || x.NomeSala == "tudo" || x.NomeSala == "todas"));
         }
 
         public async Task<bool> BuscarDiaBloqueadoPorDataAgendamentoSalaNotebook(DateOnly data)
         {
-            return await context.DiasBloqueados.AnyAsync(x => x.Data == data && x.DataFim >= data && x.NomeSala == "tudo" && x.Ativo
-                || (x.Data == data && x.NomeSala == "notebooks" && x.Ativo));
+            return await context.DiasBloqueados.AnyAsync(x =>
+                x.Ativo &&
+                x.Data <= data &&
+                x.DataFim >= data &&
+                (x.NomeSala == "tudo" || x.NomeSala == "notebooks"));
+        }
+
+        public async Task<bool> BuscarDiaBloqueadoPorDataAgendamentoDispositivo(DateOnly data)
+        {
+            return await context.DiasBloqueados.AnyAsync(x =>
+                x.Ativo &&
+                x.Data <= data &&
+                x.DataFim >= data &&
+                (x.NomeSala == "tudo" || x.NomeSala == "dispositivos"));
         }
 
         public async Task<DiasBloqueadosModel> BuscarDiaBloqueadoPorId(int id)
@@ -39,17 +52,18 @@ namespace authAPI.DiasBloqueados
 
         public async Task<List<DateOnly>> BuscarDiasBloqueadosEntreDatas(DateOnly dataInicio, DateOnly dataFim)
         {
-            return await context.DiasBloqueados.Where(x => x.Ativo &&
-                ((x.Data >= dataInicio && x.Data <= dataFim)
-                || (x.DataFim >= dataInicio && x.DataFim <= dataFim)
-                || (x.Data < dataInicio && x.DataFim > dataFim))
-            ).Select(x => x.Data).ToListAsync();
-        }
+            List<DiasBloqueadosModel> bloqueios = await context.DiasBloqueados
+                .Where(x => x.Ativo &&
+                    (x.NomeSala == "tudo" || x.NomeSala == "notebooks") &&
+                    x.Data <= dataFim && x.DataFim >= dataInicio)
+                .ToListAsync();
 
-        public async Task<bool> VerificarSeDataSobrepoe(DateOnly data)
-        {
-            return await context.DiasBloqueados.AnyAsync(x => x.Ativo &&
-            (x.Data == data || (x.Data < data && x.DataFim >= data)));
+            return [.. bloqueios
+                .SelectMany(x => Enumerable.Range(0, x.DataFim.DayNumber - x.Data.DayNumber + 1)
+                    .Select(offset => x.Data.AddDays(offset)))
+                .Where(data => data >= dataInicio && data <= dataFim)
+                .Distinct()
+                .OrderBy(data => data)];
         }
 
         public async Task CriarDiaBloqueado(DiasBloqueadosModel diaBloqueado)

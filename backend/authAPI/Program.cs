@@ -54,12 +54,15 @@ using authAPI.RefreshToken;
 using authAPI.RefreshToken.Interface;
 using authAPI.Sala;
 using authAPI.Sala.Interface;
+using authAPI.Security;
 using authAPI.Tokens;
 using authAPI.Tokens.Interface;
 using FluentValidation;
 using Hangfire;
 using Hangfire.SqlServer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -75,6 +78,7 @@ builder.Services.AddControllers()
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CurrentUserService>();
 
 builder.Services.AddScoped<IAgendamentosInterface, AgendamentosService>();
 builder.Services.AddScoped<IAgendamentosRepository, AgendamentosRepository>();
@@ -194,9 +198,27 @@ builder.Services.AddSingleton<IIpPolicyStore, MemoryCacheIpPolicyStore>();
 builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
 builder.Services.AddInMemoryRateLimiting();
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+
+    string[] knownProxies = builder.Configuration
+        .GetSection("Application:KnownProxies")
+        .Get<string[]>() ?? [];
+
+    foreach (string proxy in knownProxies)
+    {
+        if (IPAddress.TryParse(proxy, out IPAddress? address))
+            options.KnownProxies.Add(address);
+    }
+});
+
 var app = builder.Build();
 
 HangfireJobsConfig.RegisterRecurringJobs(app.Services);
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -209,6 +231,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseMiddleware<ExceptionMiddleware>();
+
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    await next();
+});
 
 if (!app.Environment.IsDevelopment())
 {

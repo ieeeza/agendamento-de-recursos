@@ -7,6 +7,9 @@ using authAPI.FuncaoSala.Interface;
 using authAPI.FuncaoSala.Models;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
+using authAPI.FuncionarioFuncoes.Interface;
+using authAPI.Funcoes.Interface;
 
 namespace authAPI.FuncaoSala.Services
 {
@@ -14,11 +17,16 @@ namespace authAPI.FuncaoSala.Services
         IFuncionarioFuncaoSalaPermissaoRepositoryInterface funcionarioFuncaoSalaPermissaoRepository,
         IFuncionarioFuncaoSalaPermitidaRepositoryInterface funcionarioFuncaoSalaPermitidaRepository,
         IValidator<CriarPermissaoFuncionarioFuncaoDto> validador,
-        VerificarCriarFuncionarioFuncaoSalaPermissao verificarCriarFuncionarioFuncaoSalaPermissao
+        VerificarCriarFuncionarioFuncaoSalaPermissao verificarCriarFuncionarioFuncaoSalaPermissao,
+        CurrentUserService currentUserService,
+        IFuncoesRepositoryInterface funcoesRepository,
+        IFuncionarioFuncoesRepositoryInterface funcionarioFuncoesRepository
         ) : IFuncionarioFuncaoSalaPermissaoInterface
     {
         public async Task<ServiceResponse<CriarPermissaoFuncionarioFuncaoDto>> CriarPermissao(CriarPermissaoFuncionarioFuncaoDto request)
         {
+            await currentUserService.EnsureAdmin();
+
             FluentValidation.Results.ValidationResult resultadoValidacao = await validador.ValidateAsync(request);
             if (!resultadoValidacao.IsValid)
                 throw new BadRequestException(string.Join(" ", resultadoValidacao.Errors.Select(e => e.ErrorMessage)));
@@ -58,6 +66,14 @@ namespace authAPI.FuncaoSala.Services
         {
             if (funcaoId < 0)
                 throw new BadRequestException("O ID da função deve ser válido!");
+
+            authAPI.Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin)
+            {
+                Funcoes.FuncoesModel funcao = await funcoesRepository.BuscarFuncaoPeloIdAsync(funcaoId)
+                    ?? throw new NotFoundException("Função não encontrada.");
+                await funcionarioFuncoesRepository.BuscarFuncionarioFuncao(currentUser.Name, funcao.Nome);
+            }
 
             FuncionarioFuncaoSalaPermissaoModel permissao =
                 await funcionarioFuncaoSalaPermissaoRepository.ObterPermissaoPorFuncaoId(funcaoId) ??

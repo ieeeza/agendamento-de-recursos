@@ -1,6 +1,7 @@
 using authAPI.DataContext;
 using authAPI.RefreshToken.Interface;
 using Microsoft.EntityFrameworkCore;
+using authAPI.Exceptions;
 
 namespace authAPI.RefreshToken
 {
@@ -19,6 +20,33 @@ namespace authAPI.RefreshToken
         {
             context.RefreshTokens.Update(token);
             await context.SaveChangesAsync();
+        }
+
+        public async Task RotacionarToken(int currentTokenId, RefreshTokenModel nextToken, DateTime agora)
+        {
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await context.Database.BeginTransactionAsync();
+
+            int updated = await context.RefreshTokens
+                .Where(x => x.Id == currentTokenId && !x.Revoked && !x.Used && x.ExpiresAt > agora)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.Used, true)
+                    .SetProperty(x => x.UsedAt, agora)
+                    .SetProperty(x => x.Revoked, true)
+                    .SetProperty(x => x.RevokedAt, agora)
+                    .SetProperty(x => x.ReasonRevoked, "Rotacionado"));
+
+            if (updated != 1)
+                throw new UnauthorizedException("Refresh token expirado, revogado ou já utilizado.");
+
+            context.RefreshTokens.Add(nextToken);
+            await context.SaveChangesAsync();
+
+            await context.RefreshTokens
+                .Where(x => x.Id == currentTokenId)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ReplacedByTokenId, nextToken.Id));
+
+            await transaction.CommitAsync();
         }
 
         public async Task RevogarTokensAtivosDoFuncionario(int funcionarioId, string motivo)

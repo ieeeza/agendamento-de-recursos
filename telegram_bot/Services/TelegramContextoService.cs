@@ -9,20 +9,19 @@ public class TelegramContextoService : ITelegramContextoServiceInterface
 {
     private readonly ConcurrentDictionary<long, TelegramContextoUsuarioModel> _contextos = new();
 
-    public async Task<TelegramContextoUsuarioModel> ObterOuCriar(long chatId)
+    public Task<TelegramContextoUsuarioModel> ObterOuCriar(long chatId)
     {
-        _contextos.TryGetValue(chatId, out TelegramContextoUsuarioModel? contexto);
-        contexto ??= new TelegramContextoUsuarioModel
+        TelegramContextoUsuarioModel contexto = _contextos.GetOrAdd(chatId, id => new TelegramContextoUsuarioModel
         {
-            ChatId = chatId,
+            ChatId = id,
             EstadoAutenticacao = EstadoAutenticacaoEnums.PrimeiraMensagem,
             EstadoAgendamento = EstadoAgendamentoSalaEnums.Nenhum,
             SalaNomeSelecionadaAgendamento = string.Empty,
             DescricaoAgendamentoSala = string.Empty,
             DescricaoAgendamentoNotebooks = string.Empty
-        };
+        });
 
-        return contexto;
+        return Task.FromResult(contexto);
     }
 
     public void Atualizar(TelegramContextoUsuarioModel contexto)

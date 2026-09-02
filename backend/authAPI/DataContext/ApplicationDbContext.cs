@@ -48,8 +48,97 @@ namespace authAPI.DataContext
                 .ToTable("NotebooksAgendamentos");
 
             modelBuilder.Entity<RefreshTokenModel>()
+                .Property(x => x.TokenHash)
+                .HasMaxLength(64);
+
+            modelBuilder.Entity<RefreshTokenModel>()
                 .HasIndex(x => x.TokenHash)
                 .IsUnique();
+
+            modelBuilder.Entity<FuncionarioModel>()
+                .Property(x => x.Name)
+                .HasMaxLength(320);
+
+            modelBuilder.Entity<FuncionarioModel>()
+                .HasIndex(x => x.Name)
+                .IsUnique();
+
+            modelBuilder.Entity<SalaModel>()
+                .Property(x => x.SalaName)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<SalaModel>()
+                .HasIndex(x => x.SalaName)
+                .IsUnique();
+
+            modelBuilder.Entity<NotebooksModel>()
+                .Property(x => x.Patrimonio)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<NotebooksModel>()
+                .HasIndex(x => x.Patrimonio)
+                .IsUnique()
+                .HasFilter("[Patrimonio] IS NOT NULL");
+
+            modelBuilder.Entity<DispositivosDiversosModel>()
+                .Property(x => x.Patrimonio)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<DispositivosDiversosModel>()
+                .HasIndex(x => x.Patrimonio)
+                .IsUnique();
+
+            modelBuilder.Entity<AgendamentosModel>()
+                .Property(x => x.SalaName)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<AgendamentosModel>()
+                .Property(x => x.FuncionarioName)
+                .HasMaxLength(320);
+
+            modelBuilder.Entity<AgendamentosModel>()
+                .HasIndex(x => new { x.SalaName, x.Data, x.Ativo, x.HorarioInicio, x.HorarioTermino });
+
+            modelBuilder.Entity<AgendamentosModel>()
+                .HasIndex(x => new { x.FuncionarioName, x.Ativo, x.Data });
+
+            modelBuilder.Entity<AgendamentosNotebooksModel>()
+                .Property(x => x.NotebookPatrimonio)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<AgendamentosNotebooksModel>()
+                .Property(x => x.FuncionarioName)
+                .HasMaxLength(320);
+
+            modelBuilder.Entity<AgendamentosNotebooksModel>()
+                .HasIndex(x => new { x.NotebookPatrimonio, x.Ativo, x.Data, x.DataEntrega });
+
+            modelBuilder.Entity<AgendamentosNotebooksModel>()
+                .HasIndex(x => new { x.FuncionarioName, x.Ativo, x.Data });
+
+            modelBuilder.Entity<AgendamentosDispositivosDiversosModel>()
+                .Property(x => x.Patrimonio)
+                .HasMaxLength(100);
+
+            modelBuilder.Entity<AgendamentosDispositivosDiversosModel>()
+                .Property(x => x.EmailFuncionario)
+                .HasMaxLength(320);
+
+            modelBuilder.Entity<AgendamentosDispositivosDiversosModel>()
+                .HasIndex(x => new { x.Patrimonio, x.Data, x.Ativo, x.HorarioInicio, x.HorarioFim });
+
+            modelBuilder.Entity<AgendamentosDispositivosDiversosModel>()
+                .HasIndex(x => new { x.EmailFuncionario, x.Ativo, x.Data });
+
+            modelBuilder.Entity<DiasBloqueadosModel>()
+                .HasIndex(x => new { x.NomeSala, x.Ativo, x.Data, x.DataFim });
+
+            modelBuilder.Entity<TokensModel>()
+                .Property(x => x.Token)
+                .HasMaxLength(64);
+
+            modelBuilder.Entity<TokensModel>()
+                .HasIndex(x => new { x.UserId, x.Purpose, x.IsExpired, x.Id });
 
             modelBuilder.Entity<RefreshTokenModel>()
                 .HasOne(x => x.ReplacedByToken)

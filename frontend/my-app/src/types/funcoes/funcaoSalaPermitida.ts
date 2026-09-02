@@ -1,8 +1,8 @@
 import { Sala } from "../salas/sala";
 
 export interface FuncaoSalaPermitidaType {
-  funcionarioFuncaoSalaPermissaoId: string;
-  salaId: string;
+  funcionarioFuncaoSalaPermissaoId: number;
+  salaId: number;
   sala: Sala;
-  ativo: string;
+  ativo: boolean;
 }

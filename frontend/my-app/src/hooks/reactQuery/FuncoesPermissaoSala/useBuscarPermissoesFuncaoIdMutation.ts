@@ -4,6 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 export default function useBuscarPermissoesFuncaoId() {
   return useMutation({
     mutationKey: ["buscarPermissoesFuncaoId"],
-    mutationFn: async (funcaoId: string) => await buscarPermissoesFuncionario(funcaoId),
+    mutationFn: async (funcaoId: number) => await buscarPermissoesFuncionario(funcaoId),
   });
 }

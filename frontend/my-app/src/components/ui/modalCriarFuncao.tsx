@@ -30,8 +30,19 @@ export default function CriarFuncaoModal({ open, onClose }: Readonly<ModalOpen>)
       return;
     }
 
-    criarFuncao.mutate({ funcao: novaFuncao });
-    setLoading(false);
+    try {
+      const response = await criarFuncao.mutateAsync({ funcao: novaFuncao });
+      if (response.sucesso) {
+        setMessageSucesso(response.mensagem);
+        setNovaFuncao({ nome: "", descricao: "", nivel: "Normal", modulo: "Normal" });
+      } else {
+        setMessageError(response.mensagem);
+      }
+    } catch (error) {
+      setMessageError(error instanceof Error ? error.message : "Erro ao criar função");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

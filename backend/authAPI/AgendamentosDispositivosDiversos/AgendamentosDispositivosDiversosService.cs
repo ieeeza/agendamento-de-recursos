@@ -2,15 +2,15 @@ using authAPI.AgendamentosDispositivosDiversos.Interface;
 using authAPI.AgendamentosSala.Validadores;
 using authAPI.Email;
 using authAPI.Exceptions;
-using authAPI.Funcionario.Interface;
 using authAPI.Models;
+using authAPI.Security;
 
 namespace authAPI.AgendamentosDispositivosDiversos
 {
     public class AgendamentosDispositivosDiversosService(
         EmailService emailService,
         IAgendamentosDispositivosDiversosRepository agendamentosDispositivosDiversosRepository,
-        IFuncionarioRepositoryInterface funcionarioRepository
+        CurrentUserService currentUserService
     ) : IAgendamentosDispositivosDiversosInterface
     {
         public async Task<ServiceResponse<List<AgendamentosDispositivosDiversosModel>>> BuscarAgendamentosDispositivosDiversosAtivosFuncionario(string input)
@@ -32,6 +32,10 @@ namespace authAPI.AgendamentosDispositivosDiversos
             {
                 throw new BadRequestException("O campo de busca deve ser um ID numérico ou um email válido.");
             }
+
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin && agendamentos.Any(x => !string.Equals(x.EmailFuncionario, currentUser.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new ForbiddenException("Acesso negado a agendamentos de outro funcionário.");
 
             return new ServiceResponse<List<AgendamentosDispositivosDiversosModel>>
             {
@@ -60,8 +64,9 @@ namespace authAPI.AgendamentosDispositivosDiversos
 
         public async Task<ServiceResponse<string>> ApagarAgendamentoDispositivoDiverso(int id, string email)
         {
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
             AgendamentosDispositivosDiversosModel? agendamento =
-                await agendamentosDispositivosDiversosRepository.BuscarAgendamentoDispositivoDiversoPorIdEmail(id, email)
+                await agendamentosDispositivosDiversosRepository.BuscarAgendamentoDispositivoDiversoPorIdEmail(id, currentUser.Name)
                 ?? throw new NotFoundException("Agendamento não existe!");
 
             await agendamentosDispositivosDiversosRepository.ApagarAgendamento(agendamento);
@@ -76,7 +81,7 @@ namespace authAPI.AgendamentosDispositivosDiversos
 
         public async Task<ServiceResponse<string>> ApagarAgendamentoDispositivoDiversoAdministrador(int id, string email)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(email);
+            await currentUserService.EnsureAdmin();
 
             AgendamentosDispositivosDiversosModel agendamento =
                 await agendamentosDispositivosDiversosRepository.BuscarAgendamentoDispositivoDiversoPorId(id)

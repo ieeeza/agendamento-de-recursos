@@ -4,6 +4,10 @@ using authAPI.DiasBloqueados.Interface;
 using authAPI.Email;
 using authAPI.Exceptions;
 using authAPI.Models;
+using authAPI.Security;
+using authAPI.DataContext;
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
 {
@@ -11,7 +15,9 @@ namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
         AgendamentoNotebookValidador agendamentoNotebookValidador,
         IDiasBloqueadosRepository diasBloqueadosRepository,
         EmailService emailService,
-        IAgendamentosNotebooksRepository agendamentosNotebooksRepository
+        IAgendamentosNotebooksRepository agendamentosNotebooksRepository,
+        CurrentUserService currentUserService,
+        ApplicationDbContext dbContext
         ) : ICriarAgendamentosNotebooksInterface
     {
         private readonly DateOnly today = DateOnly.FromDateTime(DateTime.Now);
@@ -20,6 +26,20 @@ namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
         {
             if (novosAgendamentos == null || novosAgendamentos.Count == 0)
                 throw new BadRequestException("Nenhum agendamento fornecido. Por favor, envie pelo menos um agendamento para criar.");
+
+            if (novosAgendamentos.Count > 100)
+                throw new BadRequestException("É permitido criar no máximo 100 agendamentos por solicitação.");
+
+            string currentUserEmail = (await currentUserService.GetRequiredUser()).Name;
+            foreach (AgendamentosNotebooksModel agendamento in novosAgendamentos)
+            {
+                agendamento.Id = 0;
+                agendamento.FuncionarioName = currentUserEmail;
+                agendamento.Ativo = true;
+            }
+
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
             await agendamentoNotebookValidador.ValidarNovosAgendamentosNotebooks(novosAgendamentos);
 
@@ -30,7 +50,7 @@ namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
 
             foreach (AgendamentosNotebooksModel novoAgendamento in novosAgendamentos)
             {
-                if (await diasBloqueadosRepository.VerificarSeDataSobrepoe(novoAgendamento.Data))
+                if (await diasBloqueadosRepository.BuscarDiaBloqueadoPorDataAgendamentoSalaNotebook(novoAgendamento.Data))
                 {
                     return new ServiceResponse<List<AgendamentosNotebooksModel>>
                     {
@@ -47,6 +67,7 @@ namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
             }
 
             await agendamentosNotebooksRepository.CriarAgendamentos(agendamentosValidados);
+            await transaction.CommitAsync();
 
             if (notebooksAgendadoHorario.Count > 0)
                 await emailService.EnviarEmail(

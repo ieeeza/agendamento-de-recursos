@@ -74,7 +74,7 @@ describe("ResetarSenhaClient", () => {
     const btnResetar = screen.getByRole("button", { name: /Resetar senha/i });
     fireEvent.click(btnResetar);
 
-    expect(await screen.findByText("As senhas devem coincidir e ter no mínimo 6 caracteres")).toBeInTheDocument();
+    expect(await screen.findByText("As senhas devem coincidir e ter no mínimo 8 caracteres")).toBeInTheDocument();
   });
 
   it("deve mostrar erro se as senhas não coincidirem", async () => {
@@ -87,13 +87,13 @@ describe("ResetarSenhaClient", () => {
     const btnResetar = screen.getByRole("button", { name: /Resetar senha/i });
     fireEvent.click(btnResetar);
 
-    expect(await screen.findByText("As senhas devem coincidir e ter no mínimo 6 caracteres")).toBeInTheDocument();
+    expect(await screen.findByText("As senhas devem coincidir e ter no mínimo 8 caracteres")).toBeInTheDocument();
   });
 
   it("deve chamar a API com sucesso e mostrar mensagem verde", async () => {
     mockSearchParams("user@example.com", "token123");
 
-    const resetarSenha = jest.fn().mockResolvedValueOnce(true);
+    const resetarSenha = jest.fn().mockResolvedValueOnce({ dados: null, mensagem: "Senha redefinida", sucesso: true });
     (useResetarSenhaUsuario as jest.Mock).mockReturnValue({ mutateAsync: resetarSenha });
 
     render(<ResetarSenhaClient />);

@@ -1,12 +1,12 @@
 using authAPI.Alertas.Interface;
 using authAPI.Exceptions;
-using authAPI.Funcionario.Interface;
 using authAPI.Models;
+using authAPI.Security;
 using Microsoft.AspNetCore.Mvc;
 
 namespace authAPI.Alertas
 {
-    public class AlertasService(IAlertasRepository alertasRepository, IFuncionarioRepositoryInterface funcionarioRepository) : IAlertasInterface
+    public class AlertasService(IAlertasRepository alertasRepository, CurrentUserService currentUserService) : IAlertasInterface
     {
         public async Task<ServiceResponse<List<AlertasModel>>> BuscarTodosOsAlertas()
         {
@@ -31,7 +31,8 @@ namespace authAPI.Alertas
         }
         public async Task<ServiceResponse<AlertasModel>> CriarAlertas([FromBody] AlertasModel alerta)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(alerta.CriadoPor);
+            await currentUserService.EnsureAdmin();
+            alerta.CriadoPor = (await currentUserService.GetRequiredUser()).Name;
 
             if (string.IsNullOrEmpty(alerta.Titulo) || string.IsNullOrEmpty(alerta.Mensagem))
             {
@@ -54,7 +55,7 @@ namespace authAPI.Alertas
         }
         public async Task<ServiceResponse<bool>> DeletarAlertas(int id, string email)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(email);
+            await currentUserService.EnsureAdmin();
 
             AlertasModel? alerta = await alertasRepository.BuscarAlertaPorId(id)
                 ?? throw new NotFoundException("Alerta não encontrado!");

@@ -1,9 +1,9 @@
 import { buscarPermissoesFuncionario } from "@/api/funcoesPermissaoApiCall";
 import { useQuery } from "@tanstack/react-query";
 
-export function useBuscarPermissoesFuncionario(funcaoId: string) {
+export function useBuscarPermissoesFuncionario(funcaoId: number) {
   const query = useQuery({
-    queryKey: ["permissoesFuncionario"],
+    queryKey: ["permissoesFuncionario", funcaoId],
     queryFn: () => buscarPermissoesFuncionario(funcaoId),
     enabled: !!funcaoId,
     retry: 0,
@@ -13,6 +13,6 @@ export function useBuscarPermissoesFuncionario(funcaoId: string) {
 
   return {
     ...query,
-    permissoesFuncionario: query.data?.dados ?? [],
+    permissoesFuncionario: query.data?.dados ?? null,
   };
 }

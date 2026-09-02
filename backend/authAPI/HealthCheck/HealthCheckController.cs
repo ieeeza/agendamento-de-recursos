@@ -1,21 +1,25 @@
 ﻿using authAPI.Models;
 using Microsoft.AspNetCore.Mvc;
+using authAPI.DataContext;
 
 namespace authAPI.HealthCheck
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class HealthCheckController : ControllerBase
+    public class HealthCheckController(ApplicationDbContext dbContext) : ControllerBase
     {
         [HttpGet("health")]
-        public ActionResult<ServiceResponse<int>> GetHealthStatus()
+        public async Task<ActionResult<ServiceResponse<int>>> GetHealthStatus()
         {
-            return Ok(new ServiceResponse<int>
+            bool databaseAvailable = await dbContext.Database.CanConnectAsync();
+            ServiceResponse<int> response = new()
             {
-                Dados = 200,
-                Mensagem = "API is running",
-                Sucesso = true
-            });
+                Dados = databaseAvailable ? 200 : 503,
+                Mensagem = databaseAvailable ? "API and database are available." : "Database is unavailable.",
+                Sucesso = databaseAvailable
+            };
+
+            return databaseAvailable ? Ok(response) : StatusCode(StatusCodes.Status503ServiceUnavailable, response);
         }
     }
 }

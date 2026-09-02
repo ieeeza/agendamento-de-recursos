@@ -146,6 +146,7 @@ export default function ModalFuncao({ open, onClose, funcaoNome }: Readonly<Moda
 
     const dadosAgendamento: AgendamentoSalasFuncaoType = {
       funcionarioEmail: email,
+      funcaoNome,
       salaNome: salaNome,
       dataInicio,
       dataFim,
@@ -155,20 +156,35 @@ export default function ModalFuncao({ open, onClose, funcaoNome }: Readonly<Moda
       descricao,
     };
 
-    const response = await agendarSalas.mutateAsync(dadosAgendamento);
+    try {
+      const response = await agendarSalas.mutateAsync(dadosAgendamento);
 
-    if (response.dados && response.dados.conflitados.length > 0) {
-      setLoading(false);
-      limparFormulario();
-      setAgendamentosConflitados(response.dados.conflitados);
-      setModalAgendamentosConflitadosRelatorio(true);
-    }
+      if (!response.sucesso) {
+        setErro(response.mensagem);
+        return;
+      }
 
-    if (response.dados && response.dados.conflitosDeHorarios.length > 0) {
-      setLoading(false);
+      const conflitosBloqueio = response.dados?.conflitados ?? [];
+      const conflitosHorario = response.dados?.conflitosDeHorarios ?? [];
+
+      if (conflitosBloqueio.length > 0) {
+        setAgendamentosConflitados(conflitosBloqueio);
+        setModalAgendamentosConflitadosRelatorio(true);
+      }
+
+      if (conflitosHorario.length > 0) {
+        setAgendamentosConflitadosHorarios(conflitosHorario);
+        setModalApagarSalasAberto(true);
+      }
+
       limparFormulario();
-      setAgendamentosConflitadosHorarios(response.dados.conflitosDeHorarios);
-      setModalApagarSalasAberto(true);
+      if (conflitosBloqueio.length === 0 && conflitosHorario.length === 0) {
+        onClose();
+      }
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : "Erro ao criar agendamentos.");
+    } finally {
+      setLoading(false);
     }
   }
 

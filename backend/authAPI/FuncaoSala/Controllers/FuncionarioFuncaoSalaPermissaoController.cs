@@ -3,9 +3,11 @@ using authAPI.FuncaoSala.DTOs.response;
 using authAPI.FuncaoSala.Interface;
 using authAPI.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace authAPI.FuncaoSala.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class FuncionarioFuncaoSalaPermissaoController(IFuncionarioFuncaoSalaPermissaoInterface funcionarioFuncaoSalaPermissaoInterface) : ControllerBase

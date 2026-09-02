@@ -6,6 +6,7 @@ using authAPI.Email;
 using authAPI.Exceptions;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
 
 namespace authAPI.DispositivosDiversos
 {
@@ -14,7 +15,8 @@ namespace authAPI.DispositivosDiversos
         IAgendamentosDispositivosDiversosRepository agendamentosDispositivosDiversosRepository,
         EmailService emailService,
         IValidator<CreateDispositivoDiversoRequestDto> validator,
-        IValidator<UpdateDispositivosDiversosRequestDto> updateValidator
+        IValidator<UpdateDispositivosDiversosRequestDto> updateValidator,
+        CurrentUserService currentUserService
         ) : IDispositivosDiversosInterface
     {
         private readonly DateOnly hoje = DateOnly.FromDateTime(DateTime.Now);
@@ -23,6 +25,8 @@ namespace authAPI.DispositivosDiversos
 
         public async Task<ServiceResponse<DispositivosDiversosModel>> CreateDispositivoDiversoAsync(CreateDispositivoDiversoRequestDto dispositivo)
         {
+            await currentUserService.EnsureAdmin();
+
             if (dispositivo == null)
                 throw new BadRequestException("O dispositivo não pode ser nulo.");
 
@@ -55,6 +59,8 @@ namespace authAPI.DispositivosDiversos
 
         public async Task<ServiceResponse<bool>> DeleteDispositivoDiversoByIdAsync(int id)
         {
+            await currentUserService.EnsureAdmin();
+
             if (id <= 0)
                 throw new BadRequestException("ID inválido.");
 
@@ -118,6 +124,8 @@ namespace authAPI.DispositivosDiversos
 
         public async Task<ServiceResponse<DispositivosDiversosModel>> UpdateDispositivoDiversoByIdAsync(int id, UpdateDispositivosDiversosRequestDto dispositivo)
         {
+            await currentUserService.EnsureAdmin();
+
             if (id <= 0)
                 throw new BadRequestException("ID inválido.");
 

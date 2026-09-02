@@ -1,8 +1,10 @@
 ﻿using authAPI.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace authAPI.AgendamentosNotebooks.CriarAgendamentosNotebooks
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class CriarAgendamentosNotebooksController(ICriarAgendamentosNotebooksInterface criarAgendamentosNotebooksService) : ControllerBase

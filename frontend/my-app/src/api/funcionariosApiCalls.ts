@@ -138,7 +138,7 @@ export async function BuscarFuncionario(email: string, admin: string): Promise<R
   }
 }
 
-export async function ResetarSenhaUsuario(email: string, novaSenha: string, tokenServer: string): Promise<boolean> {
+export async function ResetarSenhaUsuario(email: string, novaSenha: string, tokenServer: string): Promise<ResponseApiType<string>> {
   const url = endpoints.funcionarioResetSenha();
   const response = await fetch(url, {
     method: "POST",
@@ -149,7 +149,7 @@ export async function ResetarSenhaUsuario(email: string, novaSenha: string, toke
   });
   try {
     if (response.status >= 200 && response.status < 300) {
-      const responseData: boolean = await response.json();
+      const responseData: ResponseApiType<string> = await response.json();
       return responseData;
     }
     throw new Error(`Erro na requisição: ${response.status} - ${response.statusText}`);

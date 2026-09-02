@@ -10,7 +10,7 @@ export function useDeletarFuncao() {
 
   return useMutation({
     mutationKey: ["deletarFuncao"],
-    mutationFn: ({ nome }: { nome: string }) => deletarFuncao(nome),
+    mutationFn: ({ id }: { id: number }) => deletarFuncao(id),
     
     onSuccess: (response) => {
       if (response.sucesso) {

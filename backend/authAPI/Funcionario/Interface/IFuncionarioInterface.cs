@@ -13,7 +13,7 @@ namespace authAPI.Funcionario.Interface
         Task<ServiceResponse<string>> CriarFuncionario(FuncionarioCriarDto novoFuncionario);
         Task<ServiceResponse<FuncionarioModel>> AtualizarFuncionario(string email, [FromBody] FuncionarioAtualizarDto funcionarioAtualizar);
         Task<ServiceResponse<string>> AtualizarFuncionarioAdmin(FuncionarioModel funcionarioAtualizado, string emailAdmin);
-        Task<ServiceResponse<FuncionarioModel>> AtualizarSenhaFuncionarioAdmin(FuncionarioCredenciaisDto funcionarioCredenciais);
+        Task<ServiceResponse<string>> AtualizarSenhaFuncionarioAdmin(FuncionarioCredenciaisDto funcionarioCredenciais);
         Task<ServiceResponse<string>> InativaOuAtivaFuncionario(string email, string escolha);
         Task<ServiceResponse<FuncionarioModel>> EnviarTokenResetarSenhaFuncionario(string email);
         Task<ServiceResponse<string>> ResetarSenhaFuncionario([FromBody] FuncionarioResetarSenhaDto funcionarioResetarSenha);

@@ -1,5 +1,5 @@
 export interface FuncionarioFuncoesType {
-  id: string;
+  id: number;
   funcionarioEmail: string;
   funcaoNome: string;
   criadoEm: string;

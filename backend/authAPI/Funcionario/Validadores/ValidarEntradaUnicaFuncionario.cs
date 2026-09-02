@@ -28,6 +28,9 @@ namespace authAPI.Funcionario.Validadores
             if (string.IsNullOrWhiteSpace(senha))
                 throw new BadRequestException("Campo senha não pode ser nulo");
 
+            if (senha.Length < 8)
+                throw new BadRequestException("A senha deve ter pelo menos 8 caracteres.");
+
             return Task.CompletedTask;
         }
 

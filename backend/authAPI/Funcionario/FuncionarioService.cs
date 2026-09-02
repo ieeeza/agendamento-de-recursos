@@ -9,6 +9,7 @@ using authAPI.Jwt;
 using authAPI.Models;
 using authAPI.RefreshToken;
 using authAPI.RefreshToken.Interface;
+using authAPI.Security;
 using authAPI.Tokens;
 using authAPI.Tokens.Enums;
 using authAPI.Tokens.Interface;
@@ -24,7 +25,8 @@ namespace authAPI.Funcionario
         IFuncionarioRepositoryInterface funcionarioRepository,
         IRefreshTokenRepository refreshTokenRepository,
         ITokensRepositoryInterface tokenRepository,
-        IConfiguration configuration
+        IConfiguration configuration,
+        CurrentUserService currentUserService
     ) : IFuncionarioInterface
     {
         private readonly DateTime today = DateTime.UtcNow;
@@ -35,7 +37,7 @@ namespace authAPI.Funcionario
 
         public async Task<ServiceResponse<FuncionarioDataDto>> BuscarFuncionarioAdministrador(string email, string emailAdministrador)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(emailAdministrador);
+            await currentUserService.EnsureAdmin();
 
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(email);
 
@@ -107,19 +109,7 @@ namespace authAPI.Funcionario
 
             if (!funcionario.EmailVerified)
             {
-                TokensModel? emailVerificationToken = await tokenRepository.GetTokenActiveByUserId(
-                    funcionario.Id,
-                    TokenPurposeEnum.EmailVerification
-                );
-
-                if (emailVerificationToken == null || emailVerificationToken.TokenExpiration < DateTime.UtcNow)
-                {
-                    await EnviarTokenVerificacaoEmail(funcionario);
-                }
-                else
-                {
-                    await EnviarEmailVerificacao(funcionario, emailVerificationToken.Token);
-                }
+                await EnviarTokenVerificacaoEmail(funcionario);
 
                 return new ServiceResponse<FuncionarioRespostaDto>
                 {
@@ -196,7 +186,7 @@ namespace authAPI.Funcionario
         }
         public async Task<ServiceResponse<FuncionarioModel>> AtualizarFuncionario(string email, [FromBody] FuncionarioAtualizarDto funcionarioAtualizar)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(funcionarioAtualizar.Admin);
+            await currentUserService.EnsureAdmin();
 
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(email)
                 ?? throw new NotFoundException("Funcionário não encontrado!");
@@ -218,7 +208,7 @@ namespace authAPI.Funcionario
         {
 
             await ValidarFuncionarioAtualizado.ValidarEntradasFuncionarioAtualizado(funcionarioAtualizado, AllowedEmailDomain);
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(emailAdmin);
+            await currentUserService.EnsureAdmin();
 
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(funcionarioAtualizado.Name)
                 ?? throw new NotFoundException("Funcionário não encontrado!");
@@ -237,31 +227,38 @@ namespace authAPI.Funcionario
             };
 
         }
-        public async Task<ServiceResponse<FuncionarioModel>> AtualizarSenhaFuncionarioAdmin([FromBody] FuncionarioCredenciaisDto funcionarioCredenciais)
+        public async Task<ServiceResponse<string>> AtualizarSenhaFuncionarioAdmin([FromBody] FuncionarioCredenciaisDto funcionarioCredenciais)
         {
             if (funcionarioCredenciais == null)
                 throw new BadRequestException("Dados de entrada inválidos!");
 
+            await currentUserService.EnsureAdmin();
+            await ValidarEntradaUnicaFuncionario.ValidarSenha(funcionarioCredenciais.Password);
+
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(funcionarioCredenciais.Name)
                 ?? throw new NotFoundException("Funcionário não encontrado!");
-
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(funcionarioCredenciais.Name);
 
             funcionario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(funcionarioCredenciais.Password);
             funcionario.DataAlteracao = DateTime.UtcNow;
 
             await funcionarioRepository.AtualizarUsuario(funcionario);
+            await refreshTokenRepository.RevogarTokensAtivosDoFuncionario(funcionario.Id, "Senha alterada por administrador");
 
-            return new ServiceResponse<FuncionarioModel>
+            return new ServiceResponse<string>
             {
-                Dados = funcionario,
+                Dados = null,
                 Mensagem = "Senha atualizada com sucesso!",
                 Sucesso = true
             };
         }
         public async Task<ServiceResponse<string>> InativaOuAtivaFuncionario(string email, string escolha)
         {
+            await currentUserService.EnsureAdmin();
             await ValidarEntradaUnicaFuncionario.ValidarEmail(email, AllowedEmailDomain);
+
+            FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (escolha == "desativar" && string.Equals(currentUser.Name, email, StringComparison.OrdinalIgnoreCase))
+                throw new BadRequestException("Não é permitido desativar o próprio usuário administrador.");
 
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(email)
                 ?? throw new NotFoundException("Funcionário não encontrado!");
@@ -275,6 +272,7 @@ namespace authAPI.Funcionario
             {
                 funcionario.Ativo = false;
                 await funcionarioRepository.AtualizarUsuario(funcionario);
+                await refreshTokenRepository.RevogarTokensAtivosDoFuncionario(funcionario.Id, "Funcionário desativado");
             }
             else
             {
@@ -297,13 +295,22 @@ namespace authAPI.Funcionario
         {
             await ValidarEntradaUnicaFuncionario.ValidarEmail(email, AllowedEmailDomain);
 
-            FuncionarioModel funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(email)
-                ?? throw new NotFoundException("Funcionário não encontrado!");
+            FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(email);
+
+            if (funcionario is null)
+                return new ServiceResponse<FuncionarioModel>
+                {
+                    Dados = null,
+                    Mensagem = "Se o email estiver cadastrado, as instruções de redefinição serão enviadas.",
+                    Sucesso = true
+                };
+
+            string rawToken = TokenHelpers.GerarToken32Digitos();
 
             TokensModel newToken = new()
             {
                 UserId = funcionario.Id,
-                Token = TokenHelpers.GerarToken32Digitos(),
+                Token = jwtService.GerarHashToken(rawToken),
                 Purpose = TokenPurposeEnum.PasswordReset,
                 TokenExpiration = today.AddHours(1)
             };
@@ -314,13 +321,13 @@ namespace authAPI.Funcionario
             await emailService.EnviarEmail(
                 [funcionario.Name],
                 "Redefinição de senha",
-                CriarCorpoEmail.GerarCorpoRedefinirSenha(funcionario.Name, newToken.Token, ApiPublicUrl)
+                CriarCorpoEmail.GerarCorpoRedefinirSenha(funcionario.Name, rawToken, ApiPublicUrl)
             );
 
             return new ServiceResponse<FuncionarioModel>
             {
                 Dados = null,
-                Mensagem = "Token de redefinição de senha gerado e enviado para o email do funcionário!",
+                Mensagem = "Se o email estiver cadastrado, as instruções de redefinição serão enviadas.",
                 Sucesso = true
             };
         }
@@ -328,6 +335,8 @@ namespace authAPI.Funcionario
         {
             if (funcionarioResetarSenha == null)
                 throw new BadRequestException("Os dados não podem ser nulos");
+
+            await ValidarEntradaUnicaFuncionario.ValidarSenha(funcionarioResetarSenha.Password);
 
             FuncionarioModel? funcionario = await funcionarioRepository.BuscarUsuarioPorEmail(funcionarioResetarSenha.Name)
                 ?? throw new NotFoundException("Funcionário não encontrado!");
@@ -347,7 +356,7 @@ namespace authAPI.Funcionario
                 };
             }
 
-            if (token.Token != funcionarioResetarSenha.Token)
+            if (token.Token != jwtService.GerarHashToken(funcionarioResetarSenha.Token))
                 throw new UnauthorizedException("Token inválido.");
 
             funcionario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(funcionarioResetarSenha.Password);
@@ -355,6 +364,7 @@ namespace authAPI.Funcionario
 
             await funcionarioRepository.AtualizarUsuario(funcionario);
             await tokenRepository.InactivateTokenByUserId(funcionario.Id, TokenPurposeEnum.PasswordReset);
+            await refreshTokenRepository.RevogarTokensAtivosDoFuncionario(funcionario.Id, "Senha redefinida");
 
             return new ServiceResponse<string>
             {
@@ -387,7 +397,7 @@ namespace authAPI.Funcionario
 
             TokensModel? userToken = await tokenRepository.GetTokenActiveByUserId(funcionario.Id, TokenPurposeEnum.EmailVerification);
 
-            if (userToken == null || userToken.Token != token || userToken.TokenExpiration < DateTime.UtcNow)
+            if (userToken == null || userToken.Token != jwtService.GerarHashToken(token) || userToken.TokenExpiration < DateTime.UtcNow)
                 return new ServiceResponse<bool>
                 {
                     Dados = false,
@@ -442,7 +452,7 @@ namespace authAPI.Funcionario
                 };
             }
 
-            if (userToken.Token != token)
+            if (userToken.Token != jwtService.GerarHashToken(token))
                 return new ServiceResponse<FuncionarioRespostaDto>
                 {
                     Dados = null,
@@ -472,10 +482,11 @@ namespace authAPI.Funcionario
                     ?? throw new NotFoundException("Funcionário não encontrado!")
                 : await ValidarDesafioLogin(email, loginChallengeToken);
 
+            string rawToken = RandomNumberGenerator.GetInt32(0, 1000000).ToString("D6");
             TokensModel newToken = new()
             {
                 UserId = funcionario.Id,
-                Token = RandomNumberGenerator.GetInt32(0, 1000000).ToString("D6"),
+                Token = jwtService.GerarHashToken(rawToken),
                 Purpose = TokenPurposeEnum.LoginVerification,
                 TokenExpiration = DateTime.UtcNow.AddMinutes(30),
             };
@@ -487,7 +498,7 @@ namespace authAPI.Funcionario
             (
                 [funcionario.Name],
                 "Verificação de login",
-                CriarCorpoEmail.GerarCorpoLoginVerificacaoAutenticacao(newToken.Token)
+                CriarCorpoEmail.GerarCorpoLoginVerificacaoAutenticacao(rawToken)
             );
 
             return new ServiceResponse<bool>
@@ -584,10 +595,11 @@ namespace authAPI.Funcionario
 
         private async Task EnviarTokenVerificacaoEmail(FuncionarioModel funcionario)
         {
+            string rawToken = TokenHelpers.GerarToken32Digitos();
             TokensModel newToken = new()
             {
                 UserId = funcionario.Id,
-                Token = TokenHelpers.GerarToken32Digitos(),
+                Token = jwtService.GerarHashToken(rawToken),
                 Purpose = TokenPurposeEnum.EmailVerification,
                 TokenExpiration = DateTime.UtcNow.AddHours(1)
             };
@@ -595,7 +607,7 @@ namespace authAPI.Funcionario
             await tokenRepository.InactivateTokenByUserId(funcionario.Id, TokenPurposeEnum.EmailVerification);
             await tokenRepository.CreateToken(newToken);
 
-            await EnviarEmailVerificacao(funcionario, newToken.Token);
+            await EnviarEmailVerificacao(funcionario, rawToken);
         }
 
         private async Task EnviarEmailVerificacao(FuncionarioModel funcionario, string token)

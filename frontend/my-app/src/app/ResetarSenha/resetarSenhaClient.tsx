@@ -3,14 +3,17 @@
 import AppLoader from "@/components/images/logo";
 import { useResetarSenhaUsuario } from "@/hooks/reactQuery/Funcionarios/useResetarSenhaUsuario";
 import { useSearchParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function ResetarSenhaClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const email = searchParams.get("email");
-  const token = searchParams.get("token");
+  const [resetCredentials] = useState(() => ({
+    email: searchParams.get("email"),
+    token: searchParams.get("token"),
+  }));
+  const { email, token } = resetCredentials;
   const resetarSenhaUsuario = useResetarSenhaUsuario();
 
   const [senha1, setSenha1] = useState("");
@@ -18,12 +21,18 @@ export default function ResetarSenhaClient() {
   const [apiResponse, setApiResponse] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (email || token) {
+      globalThis.history.replaceState(null, "", globalThis.location.pathname);
+    }
+  }, [email, token]);
+
   function validarFormulario(): boolean {
     if (senha1 === "" || senha2 === "") {
       setApiResponse("Preencha todos os campos");
       return false;
-    } else if (senha1.length < 6) {
-      setApiResponse("A senha deve ter no mínimo 6 caracteres");
+    } else if (senha1.length < 8) {
+      setApiResponse("A senha deve ter no mínimo 8 caracteres");
       return false;
     } else if (senha1 !== senha2) {
       setApiResponse("As senhas não coincidem");
@@ -39,18 +48,18 @@ export default function ResetarSenhaClient() {
     }
 
     if (!validarFormulario()) {
-      setApiResponse("As senhas devem coincidir e ter no mínimo 6 caracteres");
+      setApiResponse("As senhas devem coincidir e ter no mínimo 8 caracteres");
       return;
     }
 
     setLoading(true);
 
     try {
-      const response: boolean = await resetarSenhaUsuario.mutateAsync({ email, novaSenha: senha1, token });
-      if (response) {
+      const response = await resetarSenhaUsuario.mutateAsync({ email, novaSenha: senha1, token });
+      if (response.sucesso) {
         setApiResponse("Senha resetada com sucesso! Você já pode fechar esta aba.");
       } else {
-        setApiResponse("Erro ao resetar senha. Tente novamente.");
+        setApiResponse(response.mensagem || "Erro ao resetar senha. Tente novamente.");
       }
     } catch (error) {
       setApiResponse("Erro ao resetar senha. Tente novamente.");
@@ -103,6 +112,7 @@ export default function ResetarSenhaClient() {
           <button
             type="button"
             onClick={lidarResetarSenha}
+            disabled={loading}
             className="w-full py-3 bg-linear-to-r from-green-500 to-green-700 text-white font-semibold rounded-lg shadow-md hover:opacity-90 transition-all"
           >
             Resetar senha

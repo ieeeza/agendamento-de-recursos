@@ -3,10 +3,14 @@ using authAPI.Tokens.Enums;
 using authAPI.Tokens.Interface;
 using Microsoft.AspNetCore.WebUtilities;
 using System.Security.Cryptography;
+using authAPI.Jwt;
 
 namespace authAPI.Funcionario.Helpers
 {
-    public class TokenHelpers(IFuncionarioRepositoryInterface funcionarioRepository, ITokensRepositoryInterface tokensRepository)
+    public class TokenHelpers(
+        IFuncionarioRepositoryInterface funcionarioRepository,
+        ITokensRepositoryInterface tokensRepository,
+        JwtService jwtService)
     {
         public static string GerarToken32Digitos()
         {
@@ -19,7 +23,8 @@ namespace authAPI.Funcionario.Helpers
             if (funcionario == null)
                 return false;
 
-            if (!await tokensRepository.VerifyIfTokenExistForUser(funcionario.Id, token, purpose))
+            string tokenHash = jwtService.GerarHashToken(token);
+            if (!await tokensRepository.VerifyIfTokenExistForUser(funcionario.Id, tokenHash, purpose))
                 return false;
 
             return true;

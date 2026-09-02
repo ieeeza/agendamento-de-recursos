@@ -9,6 +9,11 @@ using authAPI.Funcionario.Interface;
 using authAPI.FuncionarioFuncoes.Interface;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
+using authAPI.Funcoes.Interface;
+using authAPI.FuncaoSala.Interface;
+using authAPI.FuncaoSala.Enums;
+using authAPI.Sala.Interface;
 
 namespace authAPI.AgendamentosSala
 {
@@ -16,17 +21,21 @@ namespace authAPI.AgendamentosSala
         (
             EmailService emailService,
             IAgendamentosRepository agendamentosRepository,
-            IFuncionarioRepositoryInterface funcionarioRepository,
             IDiasBloqueadosRepository diasBloqueadosRepository,
             IFuncionarioFuncoesRepositoryInterface funcionarioFuncoesRepository,
             IAgendamentosSalaDesejadoInterface agendamentosSalaDesejadoService,
             IValidator<AgendamentosModel> validarEntradasAgendamentos,
-            IConfiguration configuration
+            IConfiguration configuration,
+            CurrentUserService currentUserService,
+            IFuncoesRepositoryInterface funcoesRepository,
+            IFuncionarioFuncaoSalaPermissaoRepositoryInterface permissaoRepository,
+            IFuncionarioFuncaoSalaPermitidaRepositoryInterface salaPermitidaRepository,
+            ISalaRepository salaRepository
         ) : IAgendamentosInterface
     {
         public async Task<ServiceResponse<List<AgendamentosModel>>> BuscarAgendamentosAtivosPorSalaData(string sala, DateOnly data)
         {
-            DiasBloqueadosModel? diaBloqueado = await diasBloqueadosRepository.BuscarDiaBloqueadoPorData(data);
+            DiasBloqueadosModel? diaBloqueado = await diasBloqueadosRepository.BuscarDiaBloqueadoPorDataESalaAgendamentoSala(data, sala);
 
             if (diaBloqueado != null)
             {
@@ -69,6 +78,10 @@ namespace authAPI.AgendamentosSala
                 throw new BadRequestException("O campo de busca deve ser um ID numérico ou um email válido.");
             }
 
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin && agendamentos.Any(x => !string.Equals(x.FuncionarioName, currentUser.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new ForbiddenException("Acesso negado a agendamentos de outro funcionário.");
+
             return new ServiceResponse<List<AgendamentosModel>>
             {
                 Dados = agendamentos,
@@ -80,7 +93,8 @@ namespace authAPI.AgendamentosSala
         }
         public async Task<ServiceResponse<string>> ApagarAgendamentoSala(int id, string email)
         {
-            AgendamentosModel? agendamento = await agendamentosRepository.BuscarAgendamentoAtivoPorIdEmail(id, email)
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            AgendamentosModel? agendamento = await agendamentosRepository.BuscarAgendamentoAtivoPorIdEmail(id, currentUser.Name)
                 ?? throw new NotFoundException("Agendamento não existe");
 
             await agendamentosRepository.ApagarAgendamento(agendamento);
@@ -115,7 +129,7 @@ namespace authAPI.AgendamentosSala
         }
         public async Task<ServiceResponse<string>> ApagarAgendamentoSalaAdministrador(int id, string admin)
         {
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(admin);
+            await currentUserService.EnsureAdmin();
 
             AgendamentosModel? agendamento = await agendamentosRepository.BuscaAgendamentoAtivoPorID(id)
                 ?? throw new NotFoundException("Agendamento não existe");
@@ -171,11 +185,16 @@ namespace authAPI.AgendamentosSala
             if (agendamentos == null || agendamentos.Count == 0)
                 throw new BadRequestException("A lista de agendamentos não pode ser vazia.");
 
-            if (!ValidarEntradasUnicas.EmailValido(emailFuncionario))
-                throw new BadRequestException("Email do funcionário é inválido.");
+            Funcionario.FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
 
-            foreach (AgendamentosModel agendamento in agendamentos)
+            foreach (AgendamentosModel requestAgendamento in agendamentos)
             {
+                AgendamentosModel agendamento = await agendamentosRepository.BuscaAgendamentoAtivoPorID(requestAgendamento.Id)
+                    ?? throw new NotFoundException($"Agendamento {requestAgendamento.Id} não encontrado.");
+
+                if (!currentUser.IsAdmin)
+                    await EnsureCanCancelForRole(currentUser.Name, agendamento.SalaName);
+
                 FluentValidation.Results.ValidationResult result = await validarEntradasAgendamentos.ValidateAsync(agendamento);
 
                 if (!result.IsValid)
@@ -187,7 +206,7 @@ namespace authAPI.AgendamentosSala
                 "Cancelamento de Agendamento",
                 CriarCorpoEmail.GerarCorpoCancelamentoAgendamentoSalaFuncionario(
                     agendamento,
-                    emailFuncionario,
+                    currentUser.Name,
                     agendamento.FuncionarioName
                     )
                 );
@@ -199,6 +218,34 @@ namespace authAPI.AgendamentosSala
                 Mensagem = "Agendamentos deletados com sucesso, os funcionários foram notificados",
                 Sucesso = true
             };
+        }
+
+        private async Task EnsureCanCancelForRole(string email, string salaNome)
+        {
+            List<FuncionarioFuncoes.FuncionarioFuncoesModel> funcoesDoFuncionario =
+                await funcionarioFuncoesRepository.ListarFuncoesDoFuncionario(email);
+            Sala.SalaModel sala = await salaRepository.BuscarSalaPorNome(salaNome)
+                ?? throw new NotFoundException("Sala não encontrada.");
+
+            foreach (FuncionarioFuncoes.FuncionarioFuncoesModel atribuicao in funcoesDoFuncionario)
+            {
+                Funcoes.FuncoesModel? funcao = await funcoesRepository.BuscarFuncaoPeloNomeAsync(atribuicao.FuncaoNome);
+                if (funcao is null) continue;
+
+                FuncaoSala.Models.FuncionarioFuncaoSalaPermissaoModel? permissao =
+                    await permissaoRepository.ObterPermissaoPorFuncaoId(funcao.Id);
+                if (permissao is null || !permissao.Ativo || !permissao.PodeCancelar) continue;
+
+                if (permissao.Escopo == EscopoSalaEnum.Todas)
+                    return;
+
+                List<FuncaoSala.Models.FuncionarioFuncaoSalaPermitidaModel> salasPermitidas =
+                    await salaPermitidaRepository.ObterSalasPorFuncionarioPermissaoId(permissao.Id);
+                if (salasPermitidas.Any(x => x.Ativo && x.SalaId == sala.Id))
+                    return;
+            }
+
+            throw new ForbiddenException("Nenhuma função atribuída possui permissão para cancelar agendamentos desta sala.");
         }
     }
 }

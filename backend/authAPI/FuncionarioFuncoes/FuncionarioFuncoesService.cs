@@ -5,17 +5,21 @@ using authAPI.FuncionarioFuncoes.DTOs;
 using authAPI.FuncionarioFuncoes.Interface;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
 
 namespace authAPI.FuncionarioFuncoes
 {
     public class FuncionarioFuncoesService(
         IFuncionarioFuncoesRepositoryInterface funcionarioFuncoesRepository,
         IValidator<CriarFuncionarioFuncaoDto> validarEntradasAtribuirFuncao,
-        VerificarAtribuirFuncaoFuncionario verificarAtribuirFuncaoFuncionario
+        VerificarAtribuirFuncaoFuncionario verificarAtribuirFuncaoFuncionario,
+        CurrentUserService currentUserService
         ) : IFuncionarioFuncoesInterface
     {
         public async Task<ServiceResponse<string>> AtribuirFuncaoAoFuncionarioAsync(CriarFuncionarioFuncaoDto criarFuncionarioFuncaoDto)
         {
+            await currentUserService.EnsureAdmin();
+
             FluentValidation.Results.ValidationResult resultado = await validarEntradasAtribuirFuncao.ValidateAsync(criarFuncionarioFuncaoDto);
             if (!resultado.IsValid) throw new BadRequestException(string.Join(" ", resultado.Errors.Select(e => e.ErrorMessage)));
 
@@ -26,7 +30,7 @@ namespace authAPI.FuncionarioFuncoes
             {
                 FuncionarioEmail = funcionario.Name,
                 FuncaoNome = criarFuncionarioFuncaoDto.FuncaoNome,
-                CriadoPorFuncionarioEmail = criarFuncionarioFuncaoDto.CriadoPorFuncionarioEmail,
+                CriadoPorFuncionarioEmail = (await currentUserService.GetRequiredUser()).Name,
                 Ativo = true
             };
 
@@ -43,6 +47,10 @@ namespace authAPI.FuncionarioFuncoes
         {
             if (funcaoNome == null || funcaoNome == "") throw new BadRequestException("Nome da função inválido.");
 
+            FuncionarioModel currentUser = await currentUserService.GetRequiredUser();
+            if (!currentUser.IsAdmin)
+                await funcionarioFuncoesRepository.BuscarFuncionarioFuncao(currentUser.Name, funcaoNome);
+
             List<FuncionarioFuncoesModel> funcionarios = await funcionarioFuncoesRepository.ListarFuncionariosPelaFuncaoAsync(funcaoNome);
 
             return new ServiceResponse<List<FuncionarioFuncoesModel>>
@@ -54,6 +62,8 @@ namespace authAPI.FuncionarioFuncoes
         }
         public async Task<ServiceResponse<List<FuncionarioFuncoesModel>>> ListarFuncoesDoFuncionario(string funcionarioEmail)
         {
+            await currentUserService.EnsureSelfOrAdmin(funcionarioEmail);
+
             if (funcionarioEmail == null || funcionarioEmail == "") throw new BadRequestException("Email do funcionário inválido.");
 
             List<FuncionarioFuncoesModel> funcoesDoFuncionario =
@@ -68,6 +78,8 @@ namespace authAPI.FuncionarioFuncoes
         }
         public async Task<ServiceResponse<List<FuncionarioFuncoesModel>>> ListarTodosOsFuncionariosComFuncoesAsync()
         {
+            await currentUserService.EnsureAdmin();
+
             List<FuncionarioFuncoesModel> funcionarioComFuncoes = await funcionarioFuncoesRepository.ListarTodosOsFuncionariosComFuncoesAsync();
 
             return new ServiceResponse<List<FuncionarioFuncoesModel>>
@@ -80,6 +92,8 @@ namespace authAPI.FuncionarioFuncoes
         }
         public async Task<ServiceResponse<string>> RemoverFuncaoDoFuncionarioAsync(string funcionarioEmail, string funcaoNome)
         {
+            await currentUserService.EnsureAdmin();
+
             if (funcaoNome == null || funcaoNome == "") throw new BadRequestException("Nome da função inválido.");
             if (funcionarioEmail == null || funcionarioEmail == "") throw new BadRequestException("Email do funcionário inválido.");
 

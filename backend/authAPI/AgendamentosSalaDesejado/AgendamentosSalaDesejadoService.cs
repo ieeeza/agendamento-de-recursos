@@ -7,16 +7,17 @@ using authAPI.Exceptions;
 using authAPI.Funcionario.Interface;
 using authAPI.Models;
 using FluentValidation;
+using authAPI.Security;
 
 namespace authAPI.AgendamentosSalaDesejado
 {
     public class AgendamentosSalaDesejadoService(
         IAgendamentosSalaDesejadoRepositoryInterface agendamentosSalaDesejadoRepository,
         IFuncionarioRepositoryInterface funcionarioRepository,
-        ICriarAgendamentoSalaInterface criarAgendamentoSalaService,
         IAgendamentosRepository agendamentosRepository,
         IValidator<AgendamentosSalaDesejadoModel> agendamentoDesejadoValidador,
-        CriarAgendamentoDesejadoVerificacoes criarAgendamentoDesejadoVerificacoes
+        CriarAgendamentoDesejadoVerificacoes criarAgendamentoDesejadoVerificacoes,
+        CurrentUserService currentUserService
     ) : IAgendamentosSalaDesejadoInterface
     {
         public async Task<ServiceResponse<bool>> ApagarAgendamentoDesejadoAsync(int id)
@@ -26,6 +27,8 @@ namespace authAPI.AgendamentosSalaDesejado
 
             AgendamentosSalaDesejadoModel? agendamento = await agendamentosSalaDesejadoRepository.BuscarAgendamentoPorId(id)
                 ?? throw new NotFoundException("Agendamento desejado não encontrado.");
+
+            await currentUserService.EnsureSelfOrAdmin(agendamento.FuncionarioName);
 
             await agendamentosSalaDesejadoRepository.ApagarAgendamentoDesejadoAsync(agendamento);
 
@@ -39,6 +42,10 @@ namespace authAPI.AgendamentosSalaDesejado
 
         public async Task<ServiceResponse<string>> CriarAgendamentoDesejadoAsync(AgendamentosSalaDesejadoModel agendamento)
         {
+            agendamento.Id = 0;
+            agendamento.FuncionarioName = (await currentUserService.GetRequiredUser()).Name;
+            agendamento.Ativo = true;
+
             FluentValidation.Results.ValidationResult resultado = await agendamentoDesejadoValidador.ValidateAsync(agendamento);
 
             if (!resultado.IsValid)
@@ -76,6 +83,8 @@ namespace authAPI.AgendamentosSalaDesejado
 
         public async Task<ServiceResponse<List<AgendamentosSalaDesejadoModel>>> ListarAgendamentosDesejadoAtivoAsync()
         {
+            await currentUserService.EnsureAdmin();
+
             List<AgendamentosSalaDesejadoModel> agendamentosDesejadoAtivos = await agendamentosSalaDesejadoRepository.ListarAgendamentosDesejadoAtivoAsync();
 
             if (agendamentosDesejadoAtivos == null || agendamentosDesejadoAtivos.Count == 0)
@@ -98,6 +107,7 @@ namespace authAPI.AgendamentosSalaDesejado
 
         public async Task<ServiceResponse<List<AgendamentosSalaDesejadoModel>>> ListarAgendamentosDesejadoFuncionarioAsync(string email)
         {
+            await currentUserService.EnsureSelfOrAdmin(email);
             await funcionarioRepository.ChecaSeUsuarioExistePorEmail(email);
 
             List<AgendamentosSalaDesejadoModel> agendamentosDesejadosUsuario =
@@ -146,7 +156,7 @@ namespace authAPI.AgendamentosSalaDesejado
                     Ativo = true
                 };
 
-                await criarAgendamentoSalaService.CriarAgendamentosSala([agendamentoConvertido]);
+                await agendamentosRepository.CriarAgendamento(agendamentoConvertido);
                 await agendamentosSalaDesejadoRepository.ApagarAgendamentoDesejadoAsync(agendamentoDia);
             }
         }

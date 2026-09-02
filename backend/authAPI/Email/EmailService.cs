@@ -71,6 +71,8 @@ namespace authAPI.Email
 
             await smtp.AuthenticateAsync(emailEndereco, emailSenha);
 
+            List<Exception> falhas = [];
+
             foreach (string emailDestino in destinatarios)
             {
                 try
@@ -81,10 +83,14 @@ namespace authAPI.Email
                 catch (Exception ex)
                 {
                     logger.LogError(ex, "Erro ao enviar e-mail para {Destinatario}.", emailDestino);
+                    falhas.Add(ex);
                 }
             }
 
             await smtp.DisconnectAsync(true);
+
+            if (falhas.Count > 0)
+                throw new AggregateException($"Falha ao enviar {falhas.Count} de {destinatarios.Count} e-mails.", falhas);
         }
 
         private async Task SalvarEmailsNoDiretorio(

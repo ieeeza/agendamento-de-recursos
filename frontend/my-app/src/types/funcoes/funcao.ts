@@ -5,7 +5,7 @@ export type NivelFuncao = "Normal" | "Elevada";
 export type ModuloFuncao = "Normal" | "Salas";
 
 export interface FuncaoType {
-  id: string;
+  id: number;
   nome: string;
   descricao: string;
   nivel: NivelFuncao;
@@ -21,7 +21,7 @@ export interface CriarFuncaoType {
 }
 
 export interface DadosFuncaoType {
-  funcaoId: string;
+  funcaoId: number;
   funcionarioFuncaoSala: FuncaoPermissaoSalaModelType;
   funcionarioFuncoes: FuncionarioFuncoesType[];
 }

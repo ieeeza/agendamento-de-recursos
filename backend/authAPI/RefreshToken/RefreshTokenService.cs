@@ -23,16 +23,8 @@ namespace authAPI.RefreshToken
             RefreshTokenModel currentToken = await refreshTokenRepository.BuscarPorHash(refreshTokenHash)
                 ?? throw new UnauthorizedException("Refresh token inválido.");
 
-            if (currentToken.Revoked || currentToken.ExpiresAt <= agora)
+            if (currentToken.Revoked || currentToken.Used || currentToken.ExpiresAt <= agora)
                 throw new UnauthorizedException("Refresh token expirado ou revogado.");
-
-            //if (currentToken.Used)
-            //{
-            //    Opcional, mas recomendado:
-            //     revogar todos os refresh tokens ativos desse funcionário
-            //     porque pode indicar tentativa de reutilização de token antigo.
-            //    throw new UnauthorizedException("Refresh token já utilizado.");
-            //}
 
             FuncionarioModel funcionario = await funcionarioRepository.BuscarUsuarioPorID(currentToken.FuncionarioId)
                 ?? throw new UnauthorizedException("Usuário não encontrado.");
@@ -51,17 +43,7 @@ namespace authAPI.RefreshToken
                 CreatedAt = agora
             };
 
-            currentToken.Used = true;
-            currentToken.UsedAt = agora;
-            currentToken.Revoked = true;
-            currentToken.RevokedAt = agora;
-            currentToken.ReasonRevoked = "Rotacionado";
-
-            await refreshTokenRepository.CriarRefreshToken(nextToken);
-
-            currentToken.ReplacedByTokenId = nextToken.Id;
-
-            await refreshTokenRepository.AtualizarToken(currentToken);
+            await refreshTokenRepository.RotacionarToken(currentToken.Id, nextToken, agora);
 
             return new ServiceResponse<TokenResponseDto>
             {

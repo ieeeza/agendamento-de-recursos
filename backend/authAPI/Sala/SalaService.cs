@@ -6,12 +6,14 @@
     using authAPI.Models;
     using authAPI.Sala.DTOs;
     using authAPI.Sala.Interface;
+    using authAPI.Security;
     using Microsoft.AspNetCore.Mvc;
 
     public class SalaService(
         ISalaRepository salaRepository,
         IAgendamentosRepository agendamentosRepository,
-        EmailService emailService) : ISalaInterface
+        EmailService emailService,
+        CurrentUserService currentUserService) : ISalaInterface
     {
         public async Task<ServiceResponse<List<SalaModel>>> BuscarTodasAsSalas()
         {
@@ -36,6 +38,8 @@
         }
         public async Task<ServiceResponse<SalaModel>> CadastrarSalas(SalaModel novaSala)
         {
+            await currentUserService.EnsureAdmin();
+
             if (novaSala == null)
             {
                 return new ServiceResponse<SalaModel>
@@ -57,6 +61,8 @@
         }
         public async Task<ServiceResponse<SalaModel>> AtualizarSala([FromBody] SalaRequisicaoDto salaRequisicao)
         {
+            await currentUserService.EnsureAdmin();
+
             SalaModel? sala = await salaRepository.BuscarSalaPorNome(salaRequisicao.SalaName);
 
             if (sala == null)
@@ -70,7 +76,7 @@
             }
 
             sala.SalaDescription = salaRequisicao.SalaDescription;
-            sala.DataAlteracao = DateTime.Now.ToLocalTime();
+            sala.DataAlteracao = DateTime.UtcNow;
 
             await salaRepository.AtualizarSala(sala);
 
@@ -83,6 +89,8 @@
         }
         public async Task<ServiceResponse<SalaModel>> DeletarSala(string salaNome)
         {
+            await currentUserService.EnsureAdmin();
+
             SalaModel? sala = await salaRepository.BuscarSalaPorNome(salaNome);
 
             if (sala == null)

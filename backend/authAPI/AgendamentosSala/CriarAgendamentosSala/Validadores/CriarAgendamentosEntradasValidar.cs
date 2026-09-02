@@ -13,7 +13,10 @@ namespace authAPI.AgendamentosSala.CriarAgendamentosSala.Validadores
             RuleFor(x => x.FuncionarioEmail)
                 .NotEmpty()
                 .WithMessage("O email do funcionário é obrigatório.");
-            RuleFor(x => x.DataIncio)
+            RuleFor(x => x.FuncaoNome)
+                .NotEmpty()
+                .WithMessage("O nome da função é obrigatório.");
+            RuleFor(x => x.DataInicio)
                 .LessThanOrEqualTo(x => x.DataFim)
                 .WithMessage("A data de início deve ser menor ou igual à data de fim.");
             RuleFor(x => x.HorarioInicio)

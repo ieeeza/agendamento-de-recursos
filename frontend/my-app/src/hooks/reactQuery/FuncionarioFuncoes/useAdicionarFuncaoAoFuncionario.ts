@@ -18,7 +18,7 @@ export function useAdicionarFuncaoAoFuncionario() {
       }
 
       queryClient.invalidateQueries({
-        queryKey: ["listarTodosOsFuncionariosComFuncoes"],
+        queryKey: ["funcionariosComFuncoes"],
       });
 
       queryClient.invalidateQueries({

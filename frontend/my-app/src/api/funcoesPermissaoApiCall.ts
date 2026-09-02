@@ -5,7 +5,7 @@ import { authFetch } from "./authFetchApiCall";
 
 const endpoints = {
   criarPermissao: () => `${API_BASE_URL}/api/FuncionarioFuncaoSalaPermissao/criar`,
-  buscarPermissoesFuncionario: (funcaoId: string) => `${API_BASE_URL}/api/FuncionarioFuncaoSalaPermissao/${funcaoId}`,
+  buscarPermissoesFuncionario: (funcaoId: number) => `${API_BASE_URL}/api/FuncionarioFuncaoSalaPermissao/${funcaoId}`,
 };
 
 export async function criarPermissao(criarPermissaoData: FuncaoPermissaoSalaType): Promise<ResponseApiType<FuncaoPermissaoSalaType>> { 
@@ -21,7 +21,7 @@ export async function criarPermissao(criarPermissaoData: FuncaoPermissaoSalaType
   return responseData;
 }
 
-export async function buscarPermissoesFuncionario(funcaoId: string): Promise<ResponseApiType<FuncaoPermissaoSalaType[]>> {
+export async function buscarPermissoesFuncionario(funcaoId: number): Promise<ResponseApiType<FuncaoPermissaoSalaType>> {
   const url = endpoints.buscarPermissoesFuncionario(funcaoId);
   const response = await authFetch(url, {
     method: "GET",
@@ -29,6 +29,6 @@ export async function buscarPermissoesFuncionario(funcaoId: string): Promise<Res
       "Content-Type": "application/json",
     },
   });
-  const responseData: ResponseApiType<FuncaoPermissaoSalaType[]> = await response.json();
+  const responseData: ResponseApiType<FuncaoPermissaoSalaType> = await response.json();
   return responseData;
 }

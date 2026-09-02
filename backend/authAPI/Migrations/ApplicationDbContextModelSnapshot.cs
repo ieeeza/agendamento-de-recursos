@@ -42,7 +42,8 @@ namespace authAPI.Migrations
 
                     b.Property<string>("EmailFuncionario")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
 
                     b.Property<TimeOnly>("HorarioFim")
                         .HasColumnType("time");
@@ -56,9 +57,14 @@ namespace authAPI.Migrations
 
                     b.Property<string>("Patrimonio")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmailFuncionario", "Ativo", "Data");
+
+                    b.HasIndex("Patrimonio", "Data", "Ativo", "HorarioInicio", "HorarioFim");
 
                     b.ToTable("AgendamentosDispositivosDiversos");
                 });
@@ -89,7 +95,8 @@ namespace authAPI.Migrations
 
                     b.Property<string>("FuncionarioName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
 
                     b.Property<TimeSpan?>("HorarioInicio")
                         .HasColumnType("time");
@@ -99,9 +106,14 @@ namespace authAPI.Migrations
 
                     b.Property<string>("NotebookPatrimonio")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FuncionarioName", "Ativo", "Data");
+
+                    b.HasIndex("NotebookPatrimonio", "Ativo", "Data", "DataEntrega");
 
                     b.ToTable("NotebooksAgendamentos", (string)null);
                 });
@@ -172,7 +184,8 @@ namespace authAPI.Migrations
 
                     b.Property<string>("FuncionarioName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
 
                     b.Property<TimeSpan>("HorarioInicio")
                         .HasColumnType("time");
@@ -182,12 +195,17 @@ namespace authAPI.Migrations
 
                     b.Property<string>("SalaName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("Som")
                         .HasColumnType("bit");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FuncionarioName", "Ativo", "Data");
+
+                    b.HasIndex("SalaName", "Data", "Ativo", "HorarioInicio", "HorarioTermino");
 
                     b.ToTable("Agendamentos");
                 });
@@ -297,9 +315,11 @@ namespace authAPI.Migrations
 
                     b.Property<string>("NomeSala")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("NomeSala", "Ativo", "Data", "DataFim");
 
                     b.ToTable("DiasBloqueados");
                 });
@@ -331,13 +351,17 @@ namespace authAPI.Migrations
 
                     b.Property<string>("Patrimonio")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Patrimonio")
+                        .IsUnique();
 
                     b.ToTable("DispositivosDiversos");
                 });
@@ -431,13 +455,17 @@ namespace authAPI.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Funcionarios");
                 });
@@ -543,9 +571,14 @@ namespace authAPI.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Patrimonio")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Patrimonio")
+                        .IsUnique()
+                        .HasFilter("[Patrimonio] IS NOT NULL");
 
                     b.ToTable("Notebooks");
                 });
@@ -581,7 +614,8 @@ namespace authAPI.Migrations
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<bool>("Used")
                         .HasColumnType("bit");
@@ -621,9 +655,13 @@ namespace authAPI.Migrations
 
                     b.Property<string>("SalaName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SalaName")
+                        .IsUnique();
 
                     b.ToTable("Salas");
                 });
@@ -647,7 +685,8 @@ namespace authAPI.Migrations
 
                     b.Property<string>("Token")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime>("TokenExpiration")
                         .HasColumnType("datetime2");
@@ -656,6 +695,8 @@ namespace authAPI.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Purpose", "IsExpired", "Id");
 
                     b.ToTable("Tokens");
                 });

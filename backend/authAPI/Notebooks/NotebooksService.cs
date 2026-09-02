@@ -7,6 +7,7 @@ using authAPI.Exceptions;
 using authAPI.Models;
 using authAPI.Notebooks.Interface;
 using authAPI.Notebooks.Validadores;
+using authAPI.Security;
 
 namespace authAPI.Notebooks
 {
@@ -15,7 +16,8 @@ namespace authAPI.Notebooks
         NotebooksValidador notebooksValidador,
         INotebooksRepository notebooksRepository,
         IDiasBloqueadosRepository diasBloqueadosRepository,
-        IAgendamentosNotebooksRepository agendamentosNotebooksRepository
+        IAgendamentosNotebooksRepository agendamentosNotebooksRepository,
+        CurrentUserService currentUserService
     ) : INotebooksInterface
     {
         public async Task<ServiceResponse<List<NotebooksModel>>> BuscarTodosOsNotebooks()
@@ -68,14 +70,12 @@ namespace authAPI.Notebooks
             TimeSpan inicioComBuffer = horarioInicio.Subtract(TimeSpan.FromMinutes(50));
             TimeSpan fimComBuffer = horarioFim.Add(TimeSpan.FromMinutes(50));
 
-            DiasBloqueadosModel? diaBloqueado = await diasBloqueadosRepository.BuscarDiaBloqueadoPorData(data);
-
-            if (diaBloqueado != null)
+            if (await diasBloqueadosRepository.BuscarDiaBloqueadoPorDataAgendamentoSalaNotebook(data))
             {
                 return new ServiceResponse<List<NotebooksModel>>
                 {
                     Dados = null,
-                    Mensagem = $"Data bloqueada para agendamentos! Motivo: {diaBloqueado.Motivo}",
+                    Mensagem = "Data bloqueada para agendamentos de notebooks.",
                     Sucesso = false
                 };
             }
@@ -128,6 +128,8 @@ namespace authAPI.Notebooks
         }
         public async Task<ServiceResponse<NotebooksModel>> AlterarNotebook(string patrimonio, NotebooksModel alteradoNotebook)
         {
+            await currentUserService.EnsureAdmin();
+
             NotebooksModel? notebook = await notebooksRepository.BuscarNotebookPorPatrimonio(patrimonio)
                 ?? throw new NotFoundException("Notebook não encontrado!");
 
@@ -159,6 +161,8 @@ namespace authAPI.Notebooks
         }
         public async Task<ServiceResponse<NotebooksModel>> CadastrarNotebook(NotebooksModel novoNotebook)
         {
+            await currentUserService.EnsureAdmin();
+
             if (novoNotebook == null)
             {
                 return new ServiceResponse<NotebooksModel>
@@ -180,6 +184,8 @@ namespace authAPI.Notebooks
         }
         public async Task<ServiceResponse<NotebooksModel>> DeletarNotebook(string patrimonio)
         {
+            await currentUserService.EnsureAdmin();
+
             NotebooksModel? notebook = await notebooksRepository.BuscarNotebookPorPatrimonio(patrimonio)
                 ?? throw new NotFoundException("Notebook não encontrado!");
 
@@ -214,6 +220,8 @@ namespace authAPI.Notebooks
         }
         public async Task<ServiceResponse<NotebooksModel>> MudarDisponibilidadeNotebook(bool disponivel, string patrimonio)
         {
+            await currentUserService.EnsureAdmin();
+
             NotebooksModel? notebook = await notebooksRepository.BuscarNotebookPorPatrimonio(patrimonio)
                  ?? throw new NotFoundException("Notebook não encontrado!");
 

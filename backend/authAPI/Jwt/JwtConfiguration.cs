@@ -12,7 +12,18 @@ namespace authAPI.Jwt
 
             IConfiguration jwtSection = configuration.GetSection("Jwt");
 
-            string secretKey = configuration["Jwt:Key"]!;
+            string secretKey = configuration["Jwt:Key"]
+                ?? throw new InvalidOperationException("Jwt:Key não foi configurada.");
+            string issuer = jwtSection["Issuer"]
+                ?? throw new InvalidOperationException("Jwt:Issuer não foi configurado.");
+            string audience = jwtSection["Audience"]
+                ?? throw new InvalidOperationException("Jwt:Audience não foi configurado.");
+
+            if (Encoding.UTF8.GetByteCount(secretKey) < 32)
+                throw new InvalidOperationException("Jwt:Key deve possuir pelo menos 32 bytes.");
+
+            if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))
+                throw new InvalidOperationException("Jwt:Issuer e Jwt:Audience são obrigatórios.");
 
             SymmetricSecurityKey securityKey = new(Encoding.UTF8.GetBytes(secretKey));
 
@@ -31,8 +42,8 @@ namespace authAPI.Jwt
                     ValidateIssuerSigningKey = true,
                     ClockSkew = TimeSpan.Zero,
 
-                    ValidIssuer = jwtSection["Issuer"],
-                    ValidAudience = jwtSection["Audience"],
+                    ValidIssuer = issuer,
+                    ValidAudience = audience,
                     IssuerSigningKey = securityKey
                 };
 

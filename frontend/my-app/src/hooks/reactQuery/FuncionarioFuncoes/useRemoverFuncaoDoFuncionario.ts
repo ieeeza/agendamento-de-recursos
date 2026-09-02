@@ -17,7 +17,7 @@ export function useRemoverFuncaoFuncionario() {
         toast.error(response.mensagem || "Erro ao remover função do funcionário");
       }
 
-      queryClinet.invalidateQueries({ queryKey: ["listarTodosOsFuncionariosComFuncoes"] });
+      queryClinet.invalidateQueries({ queryKey: ["funcionariosComFuncoes"] });
     },
     onError: () => {
       toast.error("Erro ao remover função do funcionário");

@@ -137,7 +137,7 @@ cp backend/authAPI/appsettings.Development.example.json backend/authAPI/appsetti
 cp frontend/my-app/.env.example frontend/my-app/.env.local
 ```
 
-Set `NEXT_PUBLIC_API_BASE_URL` to the externally reachable API origin. Leave `NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN` empty to accept any valid email address, or set it to a domain when a deployment intentionally requires one.
+Set `NEXT_PUBLIC_API_BASE_URL` to the externally reachable API origin when frontend and API use different origins. Leave it empty for a same-origin deployment. Leave `NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN` empty to accept any valid email address, or set it to a domain when a deployment intentionally requires one.
 
 ### Telegram bot configuration
 
@@ -161,6 +161,7 @@ Do not commit a real bot token.
 | `Application__FrontendUrl` | Public frontend URL used by verification and reset redirects | Yes |
 | `Application__ApiPublicUrl` | Public API URL embedded in email links | Yes |
 | `Application__CorsAllowedOrigins__0` | First allowed browser origin; add numbered entries for more origins | Yes |
+| `Application__KnownProxies__0` | Trusted reverse-proxy IP allowed to supply forwarded client information | For remote reverse proxies |
 | `Application__AllowedEmailDomain` | Optional registration/login domain restriction | No |
 | `Application__Reporting__AudioSupportRoomName` | Room included in the audiovisual-support report | For that report |
 | `Application__Reporting__AudioSupportRoleName` | Function whose members receive audiovisual reports | For that report |
@@ -173,7 +174,7 @@ Do not commit a real bot token.
 | `Email__Port` | SMTP port | For email flows |
 | `Email__Address` | SMTP account and sender address | For email flows |
 | `Email__Password` | SMTP password or app password | For email flows |
-| `NEXT_PUBLIC_API_BASE_URL` | API origin compiled into the static frontend | Yes |
+| `NEXT_PUBLIC_API_BASE_URL` | API origin compiled into the static frontend; empty uses same-origin | Only for split-origin deployments |
 | `NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN` | Optional client-side email-domain restriction matching the API | No |
 | `Telegram__BotToken` | Telegram bot token | For the bot |
 | `AgendamentosApi__BaseUrl` | API base URL consumed by the bot | For the bot |
@@ -214,6 +215,7 @@ The development server is normally available at `http://localhost:3000`. The pro
 
 ```bash
 npm run build
+npm start
 ```
 
 ## Running the Telegram bot

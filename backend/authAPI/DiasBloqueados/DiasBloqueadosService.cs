@@ -3,26 +3,30 @@ using authAPI.AgendamentosNotebooks.Interface;
 using authAPI.AgendamentosSala.Interface;
 using authAPI.DiasBloqueados.Interface;
 using authAPI.Exceptions;
-using authAPI.Funcionario.Interface;
 using authAPI.Models;
 using authAPI.Sala.Interface;
+using authAPI.Security;
+using authAPI.DataContext;
+using System.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace authAPI.DiasBloqueados
 {
     public class DiasBloqueadosService(
         IDiasBloqueadosRepository diasBloqueadosRepository,
-        IFuncionarioRepositoryInterface funcionarioRepository,
         ISalaRepository salaRepository,
         IAgendamentosInterface agendamentosService,
         IAgendamentosNotebooksInterface agendamentosNotebooksService,
-        IAgendamentosDispositivosDiversosInterface agendamentosDispositivosDiversosService
+        IAgendamentosDispositivosDiversosInterface agendamentosDispositivosDiversosService,
+        CurrentUserService currentUserService,
+        ApplicationDbContext dbContext
     ) : IDiasBloqueadosInterface
     {
         public async Task<ServiceResponse<DiasBloqueadosModel>> ApagarDiaBloqueado(int id, string email)
         {
             DiasBloqueadosModel? diaBloqueado = await diasBloqueadosRepository.BuscarDiaBloqueadoPorId(id);
 
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(email);
+            await currentUserService.EnsureAdmin();
             await diasBloqueadosRepository.ApagaDiaBloqueado(diaBloqueado);
 
             return new ServiceResponse<DiasBloqueadosModel>
@@ -35,6 +39,21 @@ namespace authAPI.DiasBloqueados
 
         public async Task<ServiceResponse<DiasBloqueadosModel>> CriarDiaBloqueado(DiasBloqueadosModel diaBloqueado)
         {
+            await currentUserService.EnsureAdmin();
+            diaBloqueado.CriadoPor = (await currentUserService.GetRequiredUser()).Name;
+            diaBloqueado.Id = 0;
+            diaBloqueado.NomeSala = diaBloqueado.NomeSala.Trim().ToLowerInvariant();
+            diaBloqueado.Ativo = true;
+
+            if (diaBloqueado.DataFim < diaBloqueado.Data)
+                throw new BadRequestException("A data final do bloqueio não pode ser anterior à data inicial.");
+
+            if (string.IsNullOrWhiteSpace(diaBloqueado.Motivo))
+                throw new BadRequestException("O motivo do bloqueio é obrigatório.");
+
+            if (diaBloqueado.DataFim.DayNumber - diaBloqueado.Data.DayNumber > 366)
+                throw new BadRequestException("O bloqueio não pode abranger mais de 367 dias.");
+
             if (diaBloqueado.NomeSala != "tudo" &&
                 diaBloqueado.NomeSala != "todas" &&
                 diaBloqueado.NomeSala != "notebooks" &&
@@ -42,7 +61,9 @@ namespace authAPI.DiasBloqueados
                 !await salaRepository.ChecaSeSalaExiste(diaBloqueado.NomeSala))
                 throw new NotFoundException("Sala não encontrada.");
 
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(diaBloqueado.CriadoPor);
+            await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+                await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
             await diasBloqueadosRepository.CriarDiaBloqueado(diaBloqueado);
 
             if (diaBloqueado.NomeSala == "tudo")
@@ -67,6 +88,8 @@ namespace authAPI.DiasBloqueados
             {
                 await agendamentosService.ApagarAgendamentosSalaEspecificaEntreDatas(diaBloqueado.NomeSala, diaBloqueado.Data, diaBloqueado.DataFim);
             }
+
+            await transaction.CommitAsync();
 
             return new ServiceResponse<DiasBloqueadosModel>
             {
@@ -103,7 +126,7 @@ namespace authAPI.DiasBloqueados
         {
             DiasBloqueadosModel? diaBloqueado = await diasBloqueadosRepository.BuscarDiaBloqueadoPorId(id);
 
-            await funcionarioRepository.ChecaSeUsuarioAdministrador(email);
+            await currentUserService.EnsureAdmin();
             await diasBloqueadosRepository.InativaDiaBloqueado(diaBloqueado);
 
             return new ServiceResponse<DiasBloqueadosModel>
